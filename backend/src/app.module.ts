@@ -1,6 +1,9 @@
+import { APP_GUARD } from '@nestjs/core';
+import { SecurityGuard } from './common/security/security.guard';
+import { getRequiredEnv } from './common/security/env';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module';
 import { ServicesModule } from './services/services.module';
 import { AvailabilityModule } from './availability/availability.module';
@@ -19,14 +22,9 @@ import { MessagesModule } from './messages/messages.module';
 
     JwtModule.registerAsync({
       global: true,
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => {
-        const jwtSecret = configService.get<string>('JWT_SECRET');
 
-        if (!jwtSecret) {
-          throw new Error('JWT_SECRET não definido no ambiente.');
-        }
-
+      useFactory: () => {
+        const jwtSecret = getRequiredEnv('JWT_SECRET');
         return {
           secret: jwtSecret,
           signOptions: { expiresIn: '7d' },
@@ -45,6 +43,6 @@ import { MessagesModule } from './messages/messages.module';
     MessagesModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [{ provide: APP_GUARD, useClass: SecurityGuard }],
 })
 export class AppModule {}

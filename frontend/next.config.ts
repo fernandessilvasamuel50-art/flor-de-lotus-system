@@ -1,7 +1,26 @@
-import type { NextConfig } from "next";
-
+import type { NextConfig } from 'next';
+const production = process.env.NODE_ENV === 'production';
+const apiOrigin = new URL(process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').origin;
+const csp = [
+  "default-src 'self'",
+  "img-src 'self' data: blob: https:",
+  "style-src 'self' 'unsafe-inline'",
+  "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com" + (production ? '' : " 'unsafe-eval'"),
+  "connect-src 'self' " + apiOrigin + " https://www.google-analytics.com https://region1.google-analytics.com https://www.googletagmanager.com" + (production ? '' : ' ws: http://localhost:3001'),
+  "font-src 'self' data:",
+  "frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'",
+].join('; ');
 const nextConfig: NextConfig = {
-  /* config options here */
+  poweredByHeader: false,
+  async headers() {
+    return [{ source: '/:path*', headers: [
+      { key: 'X-Content-Type-Options', value: 'nosniff' },
+      { key: 'X-Frame-Options', value: 'DENY' },
+      { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+      { key: 'Content-Security-Policy', value: csp },
+      ...(production ? [{ key: 'Strict-Transport-Security', value: 'max-age=31536000' }] : []),
+    ] }];
+  },
 };
-
 export default nextConfig;

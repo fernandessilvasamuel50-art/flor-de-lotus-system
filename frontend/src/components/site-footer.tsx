@@ -47,9 +47,9 @@ export function SiteFooter() {
               </Link>
             </p>
             <p>
-              Rua Alexandre Herculano lote 11 loja C<br />
-              Santa Eulalia, Albufeira<br />
-              Código postal 8200-271
+              Rua Mouzinho de Albuquerque, Loja D<br />
+              Monte Choro, Albufeira<br />
+              Código Postal 8200-356
             </p>
             <p>Telefone / WhatsApp: +351 922 296 253 </p>
             <p>Email: roselipereiradasilva2411@gmail.com</p>

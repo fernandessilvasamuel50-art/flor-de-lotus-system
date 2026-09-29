@@ -18,8 +18,8 @@ export class CustomerAuthService {
   ) {}
 
   async register(data: RegisterCustomerDto) {
-    const existingCustomer = await this.prisma.customer.findUnique({
-      where: { email: data.email },
+    const existingCustomer = await this.prisma.customer.findFirst({
+      where: { email: { equals: data.email, mode: 'insensitive' } },
     });
 
     if (existingCustomer) {
@@ -53,8 +53,8 @@ export class CustomerAuthService {
   }
 
   async login(data: LoginCustomerDto) {
-    const customer = await this.prisma.customer.findUnique({
-      where: { email: data.email },
+    const customer = await this.prisma.customer.findFirst({
+      where: { email: { equals: data.email, mode: 'insensitive' } },
     });
 
     if (!customer || !customer.password) {
@@ -146,8 +146,8 @@ export class CustomerAuthService {
     }
 
     if (data.email && data.email !== customer.email) {
-      const existingCustomer = await this.prisma.customer.findUnique({
-        where: { email: data.email },
+      const existingCustomer = await this.prisma.customer.findFirst({
+        where: { email: { equals: data.email, mode: 'insensitive' } },
       });
 
       if (existingCustomer && existingCustomer.id !== customerId) {

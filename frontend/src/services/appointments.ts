@@ -9,6 +9,7 @@ export type CreateAppointmentPayload = {
   customerEmail: string;
   imageUrl?: string;
   notes?: string;
+  website?: string;
 };
 
 function getCustomerToken() {
@@ -26,8 +27,8 @@ function getCustomerToken() {
   return token;
 }
 
-export async function createAppointment(data: CreateAppointmentPayload) {
-  const token = getCustomerToken();
+export async function createAppointment(data: CreateAppointmentPayload, useAccount = true) {
+  const token = useAccount ? getCustomerToken() : null;
 
   const response = await fetch(`${API_URL}/appointments`, {
     method: 'POST',

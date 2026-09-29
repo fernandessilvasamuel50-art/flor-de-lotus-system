@@ -85,8 +85,7 @@ export class MailService {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Erro Brevo API: ${response.status} - ${errorText}`);
+      throw new Error('Não foi possível enviar a notificação.');
     }
 
     const text = await response.text();
@@ -98,7 +97,7 @@ export class MailService {
   }
 
   private detailRow(label: string, value: string): string {
-    return `<p style="margin:0 0 12px;color:#6F5358;font-size:15px;"><strong>${label}:</strong> ${value}</p>`;
+    return `<p style="margin:0 0 12px;color:#6F5358;font-size:15px;"><strong>${label}:</strong> ${this.escapeHtml(value)}</p>`;
   }
 
   private escapeHtml(value: string): string {
@@ -200,13 +199,13 @@ export class MailService {
       ${
         data.notes?.trim()
           ? `<p style="margin:18px 0 8px;color:#6F5358;font-size:15px;"><strong>Observações da cliente:</strong></p>
-             <p style="margin:0;color:#7B6261;font-size:14px;line-height:1.6;">${data.notes}</p>`
+             <p style="margin:0;color:#7B6261;font-size:14px;line-height:1.6;">${this.escapeHtml(data.notes)}</p>`
           : ''
       }
       ${
         data.imageUrl
           ? `<p style="margin:18px 0 8px;color:#6F5358;font-size:15px;"><strong>Imagem enviada:</strong></p>
-             <a href="${data.imageUrl}" style="color:#B8897F;text-decoration:underline;">Visualizar imagem para avaliação</a>`
+             <a href="${this.escapeHtml(data.imageUrl)}" style="color:#B8897F;text-decoration:underline;">Visualizar imagem para avaliação</a>`
           : ''
       }
     `;
@@ -248,7 +247,7 @@ export class MailService {
       subject: `✨ Agendamento recebido • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         title: 'Agendamento recebido',
-        intro: `Olá, <strong>${data.customerName}</strong>! Recebemos sua solicitação de agendamento com sucesso. Em breve, a Sublime Pés irá analisar seu pedido com atenção.`,
+        intro: `Olá, <strong>${this.escapeHtml(data.customerName)}</strong>! Recebemos sua solicitação de agendamento com sucesso. Em breve, a Sublime Pés irá analisar seu pedido com atenção.`,
         details: `
           ${this.detailRow('Data solicitada', data.date)}
           ${this.detailRow('Horário solicitado', data.startTime)}
@@ -279,7 +278,7 @@ export class MailService {
       subject: `✅ Agendamento confirmado • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         title: 'Agendamento confirmado',
-        intro: `Olá, <strong>${data.customerName}</strong>! Seu atendimento na Sublime Pés foi confirmado com sucesso.`,
+        intro: `Olá, <strong>${this.escapeHtml(data.customerName)}</strong>! Seu atendimento na Sublime Pés foi confirmado com sucesso.`,
         details: `
           ${this.detailRow('Data', data.date)}
           ${this.detailRow('Horário', data.startTime)}
@@ -303,7 +302,7 @@ export class MailService {
       subject: `❌ Agendamento cancelado • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         title: 'Agendamento cancelado',
-        intro: `Olá, <strong>${data.customerName}</strong>. Seu atendimento foi cancelado.`,
+        intro: `Olá, <strong>${this.escapeHtml(data.customerName)}</strong>. Seu atendimento foi cancelado.`,
         details: `
           ${this.detailRow('Data', data.date)}
           ${this.detailRow('Horário', data.startTime)}
@@ -327,7 +326,7 @@ export class MailService {
       subject: `🔄 Agendamento reagendado • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         title: 'Agendamento reagendado',
-        intro: `Olá, <strong>${data.customerName}</strong>! Seu atendimento na Sublime Pés foi reagendado.`,
+        intro: `Olá, <strong>${this.escapeHtml(data.customerName)}</strong>! Seu atendimento na Sublime Pés foi reagendado.`,
         details: `
           ${this.detailRow('Nova data', data.date)}
           ${this.detailRow('Novo horário', data.startTime)}
@@ -351,7 +350,7 @@ export class MailService {
       subject: `⚠️ Não comparecimento registrado • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         title: 'Não comparecimento registrado',
-        intro: `Olá, <strong>${data.customerName}</strong>. Registramos que você não compareceu ao atendimento abaixo.`,
+        intro: `Olá, <strong>${this.escapeHtml(data.customerName)}</strong>. Registramos que você não compareceu ao atendimento abaixo.`,
         details: `
           ${this.detailRow('Data', data.date)}
           ${this.detailRow('Horário', data.startTime)}
@@ -382,9 +381,9 @@ export class MailService {
           data.customerName,
         )} enviou uma nova mensagem pelo atendimento online da Sublime Pés.`,
         details: `
-          ${this.detailRow('Cliente', this.escapeHtml(data.customerName))}
-          ${this.detailRow('E-mail', this.escapeHtml(data.customerEmail))}
-          ${this.detailRow('Telefone', this.escapeHtml(data.customerPhone))}
+          ${this.detailRow('Cliente', data.customerName)}
+          ${this.detailRow('E-mail', data.customerEmail)}
+          ${this.detailRow('Telefone', data.customerPhone)}
           <p style="margin:18px 0 8px;color:#6F5358;font-size:15px;"><strong>Preview da mensagem:</strong></p>
           <p style="margin:0;color:#7B6261;font-size:14px;line-height:1.6;">${this.getMessagePreview(
             data.messagePreview,

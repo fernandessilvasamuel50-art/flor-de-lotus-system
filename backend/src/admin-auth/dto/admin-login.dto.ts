@@ -1,10 +1,2 @@
-import { IsEmail, IsString, MinLength } from 'class-validator';
-
-export class AdminLoginDto {
-  @IsEmail()
-  email: string;
-
-  @IsString()
-  @MinLength(6)
-  password: string;
-}
+import { LoginCustomerDto } from '../../customer-auth/dto/login-customer.dto';
+export class AdminLoginDto extends LoginCustomerDto {}

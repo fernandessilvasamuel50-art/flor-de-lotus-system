@@ -5,6 +5,7 @@
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { getAdminMe } from '@/services/admin-auth';
 import { listAdminConversations } from '@/services/messages';
 
 export default function AdminLayout({
@@ -21,22 +22,13 @@ export default function AdminLayout({
   const [unreadMessages, setUnreadMessages] = useState(0);
 
   useEffect(() => {
-    const token = localStorage.getItem('admin_token');
-
-    if (!token && !isLoginPage) {
-      setIsAuthenticated(false);
-      setIsLoading(false);
-      router.push('/admin/login');
-      return;
-    }
-
-    if (token) {
-      setIsAuthenticated(true);
-    } else {
-      setIsAuthenticated(false);
-    }
-
-    setIsLoading(false);
+    let active = true;
+    if (isLoginPage) { setIsLoading(false); return; }
+    setIsLoading(true);
+    getAdminMe().then(() => { if (active) setIsAuthenticated(true); })
+      .catch(() => { if (active) { setIsAuthenticated(false); router.replace('/admin/login'); } })
+      .finally(() => { if (active) setIsLoading(false); });
+    return () => { active = false; };
   }, [router, isLoginPage]);
 
   useEffect(() => {

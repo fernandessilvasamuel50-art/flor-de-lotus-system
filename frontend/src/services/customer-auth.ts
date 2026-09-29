@@ -12,6 +12,7 @@ function getCustomerToken() {
 }
 
 export async function registerCustomer(payload: {
+  website?: string;
   name: string;
   email: string;
   phone: string;

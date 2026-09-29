@@ -40,9 +40,7 @@ export class WhatsappService {
 
   private async send(to: string, body: string) {
     if (!this.client || !this.from) {
-      this.logger.warn(
-        `WhatsApp não enviado porque o serviço não está configurado. Destino: ${to}`,
-      );
+      this.logger.warn('WhatsApp não enviado: serviço não configurado.');
       return null;
     }
 
@@ -55,21 +53,11 @@ export class WhatsappService {
         body,
       });
 
-      this.logger.log(
-        `WhatsApp enviado com sucesso para ${formattedTo}. SID: ${message.sid}`,
-      );
+      this.logger.log('WhatsApp enviado com sucesso.');
 
       return message;
-    } catch (error) {
-      const message =
-        error instanceof Error
-          ? error.message
-          : 'Erro desconhecido no WhatsApp';
-
-      this.logger.error(
-        `Erro ao enviar WhatsApp para ${formattedTo}: ${message}`,
-      );
-
+    } catch {
+      this.logger.error('Falha no envio de WhatsApp.');
       return null;
     }
   }

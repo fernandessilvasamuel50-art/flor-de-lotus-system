@@ -1,3 +1,4 @@
+import { Access } from '../common/security/access';
 import {
   Body,
   Controller,
@@ -14,6 +15,7 @@ import { LoginCustomerDto } from './dto/login-customer.dto';
 import { UpdateCustomerDto } from './dto/update-customer.dto';
 import type { AuthTokenPayload } from '../common/types/auth-token-payload';
 
+@Access('customer')
 @Controller('customer-auth')
 export class CustomerAuthController {
   constructor(
@@ -21,11 +23,13 @@ export class CustomerAuthController {
     private readonly jwtService: JwtService,
   ) {}
 
+  @Access('public')
   @Post('register')
   async register(@Body() data: RegisterCustomerDto) {
     return this.customerAuthService.register(data);
   }
 
+  @Access('public')
   @Post('login')
   async login(@Body() data: LoginCustomerDto) {
     return this.customerAuthService.login(data);

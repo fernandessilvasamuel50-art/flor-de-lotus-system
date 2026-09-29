@@ -6,7 +6,11 @@ export class AvailabilityService {
   constructor(private readonly prisma: PrismaService) {}
 
   async getAvailableSlots(date: string, serviceIds: string[]) {
-    if (!date) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date ?? '') ||
+      serviceIds.length > 20 ||
+      serviceIds.some((id) => !/^[0-9a-f-]{36}$/i.test(id))
+    ) {
       throw new BadRequestException('A data é obrigatória.');
     }
 
@@ -38,9 +42,12 @@ export class AvailabilityService {
       const services = await this.prisma.service.findMany({
         where: {
           id: { in: serviceIds },
+          active: true,
         },
       });
 
+      if (services.length !== new Set(serviceIds).size)
+        throw new BadRequestException('Serviços inválidos.');
       durationMinutes = services.reduce(
         (total, service) => total + service.durationMinutes,
         0,
@@ -50,6 +57,12 @@ export class AvailabilityService {
       durationMinutes = businessSettings?.defaultDurationMinutes || 60;
     }
 
+    if (
+      !Number.isFinite(durationMinutes) ||
+      durationMinutes < 1 ||
+      durationMinutes > 1440
+    )
+      throw new BadRequestException('Duração inválida.');
     const allSlots = this.generateTimeSlots(
       workingHoursStart,
       workingHoursEnd,

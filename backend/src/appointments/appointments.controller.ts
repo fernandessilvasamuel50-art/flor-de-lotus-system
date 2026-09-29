@@ -1,4 +1,9 @@
 import {
+  CompleteAppointmentDto,
+  RescheduleAppointmentDto,
+} from './dto/update-appointment.dto';
+import { Access } from '../common/security/access';
+import {
   Body,
   Controller,
   Get,
@@ -40,6 +45,7 @@ export class AppointmentsController {
     return this.appointmentsService.getNotifications();
   }
 
+  @Access('public')
   @Post()
   async create(
     @Body() data: CreateAppointmentDto,
@@ -79,7 +85,7 @@ export class AppointmentsController {
   @Patch(':id/complete')
   async completeAppointment(
     @Param('id') id: string,
-    @Body() body: { finalPrice?: number },
+    @Body() body: CompleteAppointmentDto,
   ) {
     return this.appointmentsService.completeAppointment(id, body.finalPrice);
   }
@@ -97,7 +103,7 @@ export class AppointmentsController {
   @Patch(':id/reschedule')
   async reschedule(
     @Param('id') id: string,
-    @Body() body: { date: string; startTime: string },
+    @Body() body: RescheduleAppointmentDto,
   ) {
     return this.appointmentsService.reschedule(id, body.date, body.startTime);
   }

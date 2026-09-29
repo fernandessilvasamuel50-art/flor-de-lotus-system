@@ -43,6 +43,7 @@ export default function AgendamentoPage() {
   // NOVOS ESTADOS PARA UPLOAD E NOTAS
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [notes, setNotes] = useState('');
+  const [website, setWebsite] = useState('');
 
   // ✅ ESTADO PARA PREVIEW DE IMAGEM DA GALERIA
   const [previewImage, setPreviewImage] = useState<string | null>(null);
@@ -109,7 +110,7 @@ export default function AgendamentoPage() {
       try {
         const data = await getAvailability(selectedDate, selectedServiceIds);
         
-        console.log('availability response:', data);
+
 
         setAvailableSlots(data.availableSlots || []);
         setAllSlots(data.allSlots || []);
@@ -286,7 +287,8 @@ export default function AgendamentoPage() {
         customerEmail: finalCustomerEmail,
         imageUrl,
         notes,
-      });
+        website,
+      }, !scheduleForAnotherPerson);
 
       // ✅ ABRIR MODAL DE SUCESSO (em vez da barrinha)
       setSuccessModalOpen(true);
@@ -366,6 +368,7 @@ export default function AgendamentoPage() {
             onSubmit={handleSubmit}
             className="grid gap-8 rounded-[32px] border border-[#E8DDD1] bg-white p-8 shadow-sm"
           >
+            <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} autoComplete="off" tabIndex={-1} aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />
             {errorMessage ? (
               <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
                 {errorMessage}
@@ -551,7 +554,7 @@ export default function AgendamentoPage() {
 
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   onChange={(e) => setImageFile(e.target.files?.[0] || null)}
                   className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[#BFA58A] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:opacity-90"
                 />

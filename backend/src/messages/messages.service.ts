@@ -80,8 +80,8 @@ export class MessagesService {
         customerPhone: customer.phone,
         messagePreview: normalizedContent,
       })
-      .catch((error) => {
-        console.error('Erro ao enviar e-mail de nova mensagem:', error);
+      .catch(() => {
+        console.error('Erro ao enviar e-mail de nova mensagem:');
       });
 
     return message;
@@ -227,8 +227,8 @@ export class MessagesService {
           customerEmail: conversation.customer.email,
           messagePreview: normalizedContent,
         })
-        .catch((error) => {
-          console.error('Erro ao enviar e-mail de resposta:', error);
+        .catch(() => {
+          console.error('Erro ao enviar e-mail de resposta:');
         });
     }
 

@@ -1,3 +1,4 @@
+import { Access } from '../common/security/access';
 import {
   Body,
   Controller,
@@ -20,6 +21,7 @@ export class AdminAuthController {
     private readonly jwtService: JwtService,
   ) {}
 
+  @Access('public')
   @Post('login')
   async login(@Body() data: AdminLoginDto) {
     return this.adminAuthService.login(data);

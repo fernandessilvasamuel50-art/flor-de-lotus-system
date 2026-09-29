@@ -7,3 +7,14 @@ dist
 .env.production.local
 backend/uploads
 uploads
+.env.*
+!.env.example
+!.env.*.example
+*.dump
+*.bak
+*.zip
+*.tsbuildinfo
+*-audit.json
+
+*-result.log
+*-lint.log

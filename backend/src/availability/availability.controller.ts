@@ -1,3 +1,4 @@
+import { Access } from '../common/security/access';
 import { Controller, Get, Query } from '@nestjs/common';
 import { AvailabilityService } from './availability.service';
 
@@ -5,6 +6,7 @@ import { AvailabilityService } from './availability.service';
 export class AvailabilityController {
   constructor(private readonly availabilityService: AvailabilityService) {}
 
+  @Access('public')
   @Get()
   async getAvailability(
     @Query('date') date: string,

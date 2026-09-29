@@ -12,8 +12,8 @@ export class AdminAuthService {
   ) {}
 
   async login(data: AdminLoginDto) {
-    const admin = await this.prisma.admin.findUnique({
-      where: { email: data.email },
+    const admin = await this.prisma.admin.findFirst({
+      where: { email: { equals: data.email, mode: 'insensitive' } },
     });
 
     if (!admin) {

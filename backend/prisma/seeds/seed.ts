@@ -5,7 +5,8 @@ const prisma = new PrismaClient();
 
 async function main() {
   const adminEmail = 'admin@sublimepes.pt';
-  const adminPassword = '123456';
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminPassword) throw new Error('SEED_ADMIN_PASSWORD deve ser configurada para executar seed.');
 
   const existingAdmin = await prisma.admin.findUnique({
     where: { email: adminEmail },
@@ -73,7 +74,7 @@ async function main() {
         businessName: 'Sublime Pés',
         phone: '+351 922 296 253',
         notificationEmail: 'roselipereiradasilva2411@gmail.com',
-        address: 'Albufeira',
+        address: 'Rua Mouzinho de Albuquerque, Loja D, Monte Choro, Albufeira, Código Postal 8200-356',
         city: 'Albufeira',
         country: 'Portugal',
         workingHoursStart: '09:00',
@@ -86,13 +87,11 @@ async function main() {
 
   console.log('Seed executado com sucesso.');
   console.log('Admin inicial:');
-  console.log(`Email: ${adminEmail}`);
-  console.log(`Senha: ${adminPassword}`);
 }
 
 main()
-  .catch((error) => {
-    console.error('Erro ao executar seed:', error);
+  .catch(() => {
+    console.error('Erro ao executar seed. Verifique a configuração no servidor.');
     process.exit(1);
   })
   .finally(async () => {

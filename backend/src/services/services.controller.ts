@@ -1,3 +1,4 @@
+import { Access } from '../common/security/access';
 import {
   Body,
   Controller,
@@ -18,6 +19,7 @@ export class ServicesController {
   constructor(private readonly servicesService: ServicesService) {}
 
   // Público
+  @Access('public')
   @Get()
   async findAll() {
     return this.servicesService.findAll();

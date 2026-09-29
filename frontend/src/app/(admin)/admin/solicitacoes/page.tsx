@@ -159,6 +159,7 @@ export default function SolicitacoesPage() {
       setLoading(true);
 
       const res = await fetch(`${API_URL}/appointments`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}` },
         cache: 'no-store',
       });
 

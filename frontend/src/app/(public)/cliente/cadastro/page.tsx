@@ -20,6 +20,7 @@ export default function CadastroClientePage() {
   const router = useRouter();
 
   const [name, setName] = useState('');
+  const [website, setWebsite] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
@@ -48,6 +49,7 @@ export default function CadastroClientePage() {
         email,
         phone,
         password,
+        website,
       });
 
       localStorage.setItem('customer_token', data.accessToken);
@@ -82,6 +84,7 @@ export default function CadastroClientePage() {
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+          <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} autoComplete="off" tabIndex={-1} aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />
           <input
             type="text"
             placeholder="Seu nome"
@@ -107,7 +110,7 @@ export default function CadastroClientePage() {
           />
 
           <input
-            type="password"
+            type="password" minLength={8} maxLength={72}
             placeholder="Sua senha"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

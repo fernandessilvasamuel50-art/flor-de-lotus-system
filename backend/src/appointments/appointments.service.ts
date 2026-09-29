@@ -14,7 +14,9 @@ export class AppointmentsService {
   async findAll() {
     return this.prisma.appointment.findMany({
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -43,136 +45,158 @@ export class AppointmentsService {
       throw new BadRequestException('Selecione pelo menos um serviço.');
     }
 
-    const uniqueServiceIds = [...new Set(serviceIds)];
-
-    const services = await this.prisma.service.findMany({
-      where: {
-        id: { in: uniqueServiceIds },
-        active: true,
-      },
-    });
-
-    if (services.length !== uniqueServiceIds.length) {
-      throw new BadRequestException('Um ou mais serviços são inválidos.');
+    if (imageUrl) {
+      let parsed: URL;
+      try {
+        parsed = new URL(imageUrl);
+      } catch {
+        throw new BadRequestException('Imagem inválida.');
+      }
+      const allowedOrigin =
+        process.env.PUBLIC_API_URL ||
+        (process.env.NODE_ENV === 'production'
+          ? 'https://api.agendaclinte.com.br'
+          : 'http://localhost:3001');
+      if (
+        parsed.origin !== new URL(allowedOrigin).origin ||
+        !/^\/uploads\/[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp)$/.test(
+          parsed.pathname,
+        ) ||
+        parsed.search ||
+        parsed.hash
+      )
+        throw new BadRequestException('Imagem inválida.');
     }
+    const appointment = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${date}))::text`;
+      const uniqueServiceIds = [...new Set(serviceIds)];
 
-    const totalDuration = services.reduce(
-      (total, service) => total + service.durationMinutes,
-      0,
-    );
-
-    const appointmentDate = new Date(`${date}T00:00:00`);
-
-    const endTime = this.calculateEndTime(startTime, totalDuration);
-
-    const existingAppointments = await this.prisma.appointment.findMany({
-      where: {
-        appointmentDate,
-        status: {
-          in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'],
+      const services = await tx.service.findMany({
+        where: {
+          id: { in: uniqueServiceIds },
+          active: true,
         },
-      },
-    });
-
-    const hasConflict = existingAppointments.some((appointment) =>
-      this.timeRangesOverlap(
-        startTime,
-        endTime,
-        appointment.startTime,
-        appointment.endTime,
-      ),
-    );
-
-    if (hasConflict) {
-      throw new BadRequestException(
-        'Este horário não está disponível para a combinação de serviços selecionada.',
-      );
-    }
-
-    // BLOCO DE RESOLUÇÃO DO CLIENTE
-    let customer: Customer;
-
-    if (authenticatedCustomerId) {
-      const existingCustomer = await this.prisma.customer.findUnique({
-        where: { id: authenticatedCustomerId },
       });
 
-      if (!existingCustomer) {
-        throw new BadRequestException('Cliente autenticado não encontrado.');
+      if (services.length !== uniqueServiceIds.length) {
+        throw new BadRequestException('Um ou mais serviços são inválidos.');
       }
 
-      customer = await this.prisma.customer.update({
-        where: { id: existingCustomer.id },
-        data: {
-          name: customerName,
-          phone: customerPhone,
-          email: customerEmail,
+      const totalDuration = services.reduce(
+        (total, service) => total + service.durationMinutes,
+        0,
+      );
+
+      const appointmentDate = new Date(`${date}T00:00:00`);
+
+      const endTime = this.calculateEndTime(startTime, totalDuration);
+
+      const existingAppointments = await tx.appointment.findMany({
+        where: {
+          appointmentDate,
+          status: {
+            in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'],
+          },
         },
       });
-    } else {
-      const customerByPhone = await this.prisma.customer.findFirst({
-        where: { phone: customerPhone },
-      });
 
-      const customerByEmail = await this.prisma.customer.findFirst({
-        where: { email: customerEmail },
-      });
+      const hasConflict = existingAppointments.some((appointment) =>
+        this.timeRangesOverlap(
+          startTime,
+          endTime,
+          appointment.startTime,
+          appointment.endTime,
+        ),
+      );
 
-      if (
-        customerByPhone &&
-        customerByEmail &&
-        customerByPhone.id !== customerByEmail.id
-      ) {
+      if (hasConflict) {
         throw new BadRequestException(
-          'Já existe um cadastro com esse telefone e outro cadastro com esse email. Faça login com sua conta ou use outro telefone/email.',
+          'Este horário não está disponível para a combinação de serviços selecionada.',
         );
       }
 
-      const existingCustomer = customerByPhone ?? customerByEmail;
+      // BLOCO DE RESOLUÇÃO DO CLIENTE
+      let customer: Customer;
 
-      customer = existingCustomer
-        ? await this.prisma.customer.update({
-            where: { id: existingCustomer.id },
+      if (authenticatedCustomerId) {
+        const existingCustomer = await tx.customer.findUnique({
+          where: { id: authenticatedCustomerId },
+        });
+
+        if (!existingCustomer) {
+          throw new BadRequestException('Cliente autenticado não encontrado.');
+        }
+
+        customer = existingCustomer;
+        if (customer.email?.toLowerCase() !== customerEmail.toLowerCase())
+          throw new BadRequestException(
+            'Use os dados da sua conta para este agendamento.',
+          );
+      } else {
+        const customerByPhone = await tx.customer.findFirst({
+          where: { phone: customerPhone },
+        });
+
+        const customerByEmail = await tx.customer.findFirst({
+          where: { email: { equals: customerEmail, mode: 'insensitive' } },
+        });
+
+        if (
+          customerByPhone &&
+          customerByEmail &&
+          customerByPhone.id !== customerByEmail.id
+        ) {
+          throw new BadRequestException(
+            'Já existe um cadastro com esse telefone e outro cadastro com esse email. Faça login com sua conta ou use outro telefone/email.',
+          );
+        }
+
+        const existingCustomer = customerByPhone ?? customerByEmail;
+
+        if (existingCustomer?.password) {
+          throw new BadRequestException(
+            'Entre na sua conta para agendar com estes dados.',
+          );
+        }
+        customer =
+          existingCustomer ??
+          (await tx.customer.create({
             data: {
               name: customerName,
               phone: customerPhone,
               email: customerEmail,
             },
-          })
-        : await this.prisma.customer.create({
-            data: {
-              name: customerName,
-              phone: customerPhone,
-              email: customerEmail,
-            },
-          });
-    }
+          }));
+      }
 
-    const appointment = await this.prisma.appointment.create({
-      data: {
-        customerId: customer.id,
-        appointmentDate,
-        startTime,
-        endTime,
-        status: 'PENDING',
-        imageUrl,
-        notes,
-        services: {
-          create: uniqueServiceIds.map((serviceId) => ({
-            service: {
-              connect: { id: serviceId },
-            },
-          })),
-        },
-      },
-      include: {
-        customer: true,
-        services: {
-          include: {
-            service: true,
+      return tx.appointment.create({
+        data: {
+          customerId: customer.id,
+          appointmentDate,
+          startTime,
+          endTime,
+          status: 'PENDING',
+          imageUrl,
+          notes,
+          services: {
+            create: uniqueServiceIds.map((serviceId) => ({
+              service: {
+                connect: { id: serviceId },
+              },
+            })),
           },
         },
-      },
+        include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true },
+          },
+          services: {
+            include: {
+              service: true,
+            },
+          },
+        },
+      });
     });
 
     // ✅ ENVIAR E-MAILS
@@ -198,11 +222,16 @@ export class AppointmentsService {
         date,
         startTime,
       });
-    } catch (error) {
-      console.error('Erro ao enviar e-mails:', error);
+    } catch {
+      console.error('Erro ao enviar e-mails:');
     }
 
-    return appointment;
+    return {
+      id: appointment.id,
+      status: appointment.status,
+      appointmentDate: appointment.appointmentDate,
+      startTime: appointment.startTime,
+    };
   }
 
   // ✅ CONFIRM com e-mail (com verificação de e-mail)
@@ -213,7 +242,9 @@ export class AppointmentsService {
         status: 'CONFIRMED',
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -234,13 +265,11 @@ export class AppointmentsService {
           date: formattedDate,
           startTime: appointment.startTime,
         });
-      } catch (error) {
-        console.error('Erro ao enviar e-mail de confirmação:', error);
+      } catch {
+        console.error('Erro ao enviar e-mail de confirmação:');
       }
     } else {
-      console.log(
-        `Cliente ${appointment.customer.name} não possui e-mail cadastrado. E-mail de confirmação não enviado.`,
-      );
+      console.log('Notificação não enviada: cadastro sem e-mail.');
     }
 
     return appointment;
@@ -254,7 +283,9 @@ export class AppointmentsService {
         status: 'CANCELLED',
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -275,13 +306,11 @@ export class AppointmentsService {
           date: formattedDate,
           startTime: appointment.startTime,
         });
-      } catch (error) {
-        console.error('Erro ao enviar e-mail de cancelamento:', error);
+      } catch {
+        console.error('Erro ao enviar e-mail de cancelamento:');
       }
     } else {
-      console.log(
-        `Cliente ${appointment.customer.name} não possui e-mail cadastrado. E-mail de cancelamento não enviado.`,
-      );
+      console.log('Notificação não enviada: cadastro sem e-mail.');
     }
 
     return appointment;
@@ -295,7 +324,9 @@ export class AppointmentsService {
         finalPrice: finalPrice ?? null,
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -313,7 +344,9 @@ export class AppointmentsService {
         status: 'NO_SHOW',
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -334,13 +367,11 @@ export class AppointmentsService {
           date: formattedDate,
           startTime: appointment.startTime,
         });
-      } catch (error) {
-        console.error('Erro ao enviar e-mail de não comparecimento:', error);
+      } catch {
+        console.error('Erro ao enviar e-mail de não comparecimento:');
       }
     } else {
-      console.log(
-        `Cliente ${appointment.customer.name} não possui e-mail cadastrado. E-mail de não comparecimento não enviado.`,
-      );
+      console.log('Notificação não enviada: cadastro sem e-mail.');
     }
 
     return appointment;
@@ -357,7 +388,9 @@ export class AppointmentsService {
     const appointment = await this.prisma.appointment.findUnique({
       where: { id },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -411,7 +444,9 @@ export class AppointmentsService {
         status: 'RESCHEDULED',
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -432,13 +467,11 @@ export class AppointmentsService {
           date: formattedDate,
           startTime: updatedAppointment.startTime,
         });
-      } catch (error) {
-        console.error('Erro ao enviar e-mail de reagendamento:', error);
+      } catch {
+        console.error('Erro ao enviar e-mail de reagendamento:');
       }
     } else {
-      console.log(
-        `Cliente ${updatedAppointment.customer.name} não possui e-mail cadastrado. E-mail de reagendamento não enviado.`,
-      );
+      console.log('Notificação não enviada: cadastro sem e-mail.');
     }
 
     return updatedAppointment;
@@ -469,7 +502,9 @@ export class AppointmentsService {
         analyzedAt: new Date(),
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -655,7 +690,9 @@ export class AppointmentsService {
         },
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -703,7 +740,9 @@ export class AppointmentsService {
         status: 'PENDING',
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,
@@ -726,7 +765,9 @@ export class AppointmentsService {
         },
       },
       include: {
-        customer: true,
+        customer: {
+          select: { id: true, name: true, email: true, phone: true },
+        },
         services: {
           include: {
             service: true,

@@ -1,3 +1,4 @@
+import { Access } from '../common/security/access';
 import {
   Body,
   Controller,
@@ -22,6 +23,7 @@ export class MessagesController {
     private readonly jwtService: JwtService,
   ) {}
 
+  @Access('customer')
   @Get('customer')
   async getCustomerConversation(
     @Headers('authorization') authorization?: string,
@@ -31,6 +33,7 @@ export class MessagesController {
     return this.messagesService.getCustomerConversation(customerId);
   }
 
+  @Access('customer')
   @Post('customer')
   async sendCustomerMessage(
     @Headers('authorization') authorization: string | undefined,
@@ -41,6 +44,7 @@ export class MessagesController {
     return this.messagesService.sendCustomerMessage(customerId, data.content);
   }
 
+  @Access('customer')
   @Patch('customer/read')
   async markCustomerConversationAsRead(
     @Headers('authorization') authorization?: string,

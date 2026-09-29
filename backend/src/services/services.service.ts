@@ -54,7 +54,13 @@ export class ServicesService {
     return this.prisma.service.update({
       where: { id },
       data: {
-        ...data,
+        name: data.name,
+        description: data.description,
+        price: data.price,
+        priceText: data.priceText,
+        durationMinutes: data.durationMinutes,
+        active: data.active,
+        requiresImage: data.requiresImage,
       },
     });
   }
