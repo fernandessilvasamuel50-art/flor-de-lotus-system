@@ -136,3 +136,10 @@ model Message {
   @@index([conversationId, createdAt])
   @@index([conversationId, senderType, readAt])
 }
+
+model Upload {
+  filename String @id
+  mime String
+  content Bytes
+  createdAt DateTime @default(now())
+}

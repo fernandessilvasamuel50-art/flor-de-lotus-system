@@ -51,7 +51,7 @@ export class MailService {
   private readonly brandSignature =
     'Sublime Pés • Cuidado profissional, conforto e bem-estar';
   private readonly frontendUrl =
-    process.env.FRONTEND_URL?.replace(/\/$/, '') || 'http://localhost:3000';
+    process.env.FRONTEND_URL?.replace(/\/$/, '') || (process.env.NODE_ENV === 'production' ? 'https://sublimepes.agendaclinte.com.br' : 'http://localhost:3000');
 
   private readonly fromEmail =
     process.env.MAIL_FROM || 'roselipereiradasilva2411@gmail.com';

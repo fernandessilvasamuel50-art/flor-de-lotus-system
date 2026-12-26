@@ -1,5 +1,6 @@
 'use client';
 
+import { API_URL } from '@/services/api';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getServices } from '@/services/services';
@@ -25,8 +26,6 @@ type LoggedCustomer = {
   email: string;
   phone: string;
 };
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
 
 export default function AgendamentoPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -78,21 +77,25 @@ export default function AgendamentoPage() {
   }, []);
 
   useEffect(() => {
-    const storedCustomer = localStorage.getItem('customer_data');
+    // Hydrate the saved profile after the first client render.
+    const frame = requestAnimationFrame(() => {
+      const storedCustomer = localStorage.getItem('customer_data');
 
-    if (!storedCustomer) return;
+      if (!storedCustomer) return;
 
-    try {
-      const parsedCustomer = JSON.parse(storedCustomer) as LoggedCustomer;
-      setLoggedCustomer(parsedCustomer);
+      try {
+        const parsedCustomer = JSON.parse(storedCustomer) as LoggedCustomer;
+        setLoggedCustomer(parsedCustomer);
 
-      setCustomerName(parsedCustomer.name || '');
-      setCustomerPhone(parsedCustomer.phone || '');
-      setCustomerEmail(parsedCustomer.email || '');
-    } catch {
-      localStorage.removeItem('customer_data');
-      localStorage.removeItem('customer_token');
-    }
+        setCustomerName(parsedCustomer.name || '');
+        setCustomerPhone(parsedCustomer.phone || '');
+        setCustomerEmail(parsedCustomer.email || '');
+      } catch {
+        localStorage.removeItem('customer_data');
+        localStorage.removeItem('customer_token');
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   useEffect(() => {
@@ -127,20 +130,12 @@ export default function AgendamentoPage() {
     loadAvailability();
   }, [selectedDate, selectedServiceIds]);
 
-  useEffect(() => {
-    if (!loggedCustomer) return;
-
-    if (!scheduleForAnotherPerson) {
-      setCustomerName(loggedCustomer.name || '');
-      setCustomerPhone(loggedCustomer.phone || '');
-      setCustomerEmail(loggedCustomer.email || '');
-      return;
-    }
-
-    setCustomerName('');
-    setCustomerPhone('');
-    setCustomerEmail('');
-  }, [scheduleForAnotherPerson, loggedCustomer]);
+  function toggleGuestBooking(checked: boolean) {
+    setScheduleForAnotherPerson(checked);
+    setCustomerName(checked ? '' : loggedCustomer?.name || '');
+    setCustomerPhone(checked ? '' : loggedCustomer?.phone || '');
+    setCustomerEmail(checked ? '' : loggedCustomer?.email || '');
+  }
 
   const selectedServices = useMemo(
     () => services.filter((service) => selectedServiceIds.includes(service.id)),
@@ -248,6 +243,11 @@ export default function AgendamentoPage() {
     // ✅ VALIDAÇÃO: usa requiresImage em vez de nome do serviço
     const requiresImage = selectedServices.some((service) => service.requiresImage === true);
 
+    if (imageFile && imageFile.size > 4 * 1024 * 1024) {
+      setErrorMessage("A foto deve ter no máximo 4 MB.");
+      return;
+    }
+
     if (requiresImage && !imageFile) {
       setErrorMessage('Este serviço exige o envio de uma foto para análise.');
       return;
@@ -274,7 +274,7 @@ export default function AgendamentoPage() {
           throw new Error(result.message || 'Erro ao enviar imagem.');
         }
 
-        imageUrl = `${API_URL}${result.url}`;
+        imageUrl = new URL(API_URL + result.url, window.location.origin).href;
       }
 
       // Criar agendamento com a URL real da imagem
@@ -580,7 +580,7 @@ export default function AgendamentoPage() {
                         type="checkbox"
                         checked={scheduleForAnotherPerson}
                         onChange={(e) =>
-                          setScheduleForAnotherPerson(e.target.checked)
+                          toggleGuestBooking(e.target.checked)
                         }
                       />
                       Agendar para outra pessoa

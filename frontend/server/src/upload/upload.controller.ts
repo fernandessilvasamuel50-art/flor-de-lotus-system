@@ -9,17 +9,27 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { memoryStorage } from 'multer';
 import { randomUUID } from 'crypto';
-import { mkdir, writeFile } from 'fs/promises';
-import { join } from 'path';
+import { PrismaService } from '../prisma/prisma.service';
+import { Get, Param, StreamableFile, NotFoundException } from '@nestjs/common';
 
-@Controller('upload')
+@Controller()
 export class UploadController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Access('public')
-  @Post()
+  @Get('uploads/:filename')
+  async image(@Param('filename') filename: string) {
+    const file = await this.prisma.upload.findUnique({ where: { filename } });
+    if (!file) throw new NotFoundException();
+    return new StreamableFile(file.content, { type: file.mime });
+  }
+
+  @Access('public')
+  @Post('upload')
   @UseInterceptors(
     FileInterceptor('file', {
       storage: memoryStorage(),
-      limits: { fileSize: 5 * 1024 * 1024, files: 1, fields: 0, parts: 1 },
+      limits: { fileSize: 4 * 1024 * 1024, files: 1, fields: 0, parts: 2 },
       fileFilter: (_, file, callback) => {
         if (
           !['image/jpeg', 'image/png', 'image/webp'].includes(file.mimetype)
@@ -53,9 +63,10 @@ export class UploadController {
             : null;
     if (!extension) throw new BadRequestException('Imagem inválida.');
     const filename = randomUUID() + '.' + extension;
-    const directory = join(process.cwd(), 'uploads');
-    await mkdir(directory, { recursive: true });
-    await writeFile(join(directory, filename), bytes, { flag: 'wx' });
+    await this.prisma.upload.create({
+      data: { filename, mime: file.mimetype, content: new Uint8Array(bytes) },
+      select: { filename: true },
+    });
     return { url: '/uploads/' + filename, filename };
   }
 }

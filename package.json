@@ -8,10 +8,10 @@
     "@types/twilio": "^3.19.2"
   },
   "scripts": {
-    "lint": "npm --prefix backend run lint && npm --prefix frontend run lint",
-    "typecheck": "npm --prefix backend run typecheck && npm --prefix frontend run typecheck",
-    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "lint": "npm --prefix frontend/server run lint && npm --prefix frontend run lint",
+    "typecheck": "npm --prefix frontend/server run typecheck && npm --prefix frontend run typecheck",
+    "build": "npm --prefix frontend run build",
     "security:smoke": "node scripts/security-smoke-test.mjs",
-    "security:test": "npm --prefix backend test -- --runInBand"
+    "security:test": "npm --prefix frontend/server test -- --runInBand"
   }
 }

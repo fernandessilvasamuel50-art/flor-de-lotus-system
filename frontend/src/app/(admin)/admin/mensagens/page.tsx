@@ -125,7 +125,7 @@ export default function AdminMensagensPage() {
   );
 
   useEffect(() => {
-    loadConversationList(true);
+    const initialLoad = requestAnimationFrame(() => { void loadConversationList(true); });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -133,13 +133,16 @@ export default function AdminMensagensPage() {
       }
     }, 8000);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      cancelAnimationFrame(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [loadConversationList]);
 
   useEffect(() => {
     if (!selectedConversationId) return;
 
-    loadConversation(selectedConversationId, true);
+    const initialLoad = requestAnimationFrame(() => { void loadConversation(selectedConversationId, true); });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -147,7 +150,10 @@ export default function AdminMensagensPage() {
       }
     }, 7000);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      cancelAnimationFrame(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [loadConversation, selectedConversationId]);
 
   useEffect(() => {

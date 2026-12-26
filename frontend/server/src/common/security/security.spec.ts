@@ -236,7 +236,7 @@ describe('Security boundaries (isolated database and mail)', () => {
     const address = app.getHttpServer().address() as AddressInfo;
     const result = await promisify(execFile)(
       process.execPath,
-      [join(process.cwd(), '../scripts/security-smoke-test.mjs')],
+      [join(process.cwd(), '../../scripts/security-smoke-test.mjs')],
       {
         env: {
           ...process.env,

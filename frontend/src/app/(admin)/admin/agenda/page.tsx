@@ -159,7 +159,8 @@ export default function AdminAgendaPage() {
   }
 
   useEffect(() => {
-    loadAppointments();
+    const initialLoad = requestAnimationFrame(() => { void loadAppointments(); });
+    return () => cancelAnimationFrame(initialLoad);
   }, []);
 
   // ✅ EVENTS CORRIGIDO com múltiplos serviços e cálculo de preço

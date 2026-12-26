@@ -8,7 +8,7 @@ if (!api) {
 let failed = 0;
 async function probe(base, path, allowed) {
   try {
-    const result = await fetch(new URL(path, base), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+    const result = await fetch(new URL(base.replace(/\/$/, '') + path), { redirect: 'manual', signal: AbortSignal.timeout(15000) });
     const ok = allowed.includes(result.status);
     console.log(`${ok ? 'PASS' : 'FAIL'} GET ${path}: ${result.status}`);
     if (!ok) failed++;

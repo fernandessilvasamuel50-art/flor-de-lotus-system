@@ -53,13 +53,13 @@ export class AppointmentsService {
         throw new BadRequestException('Imagem inválida.');
       }
       const allowedOrigin =
-        process.env.PUBLIC_API_URL ||
+        process.env.FRONTEND_URL ||
         (process.env.NODE_ENV === 'production'
-          ? 'https://api.agendaclinte.com.br'
-          : 'http://localhost:3001');
+          ? 'https://sublimepes.agendaclinte.com.br'
+          : 'http://localhost:3000');
       if (
         parsed.origin !== new URL(allowedOrigin).origin ||
-        !/^\/uploads\/[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp)$/.test(
+        !/^\/api\/uploads\/[a-zA-Z0-9-]+\.(jpg|jpeg|png|webp)$/.test(
           parsed.pathname,
         ) ||
         parsed.search ||
