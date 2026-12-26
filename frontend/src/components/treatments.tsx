@@ -1,8 +1,7 @@
 'use client';
-import { useEffect, useState } from 'react';
-import { getServices, type Service } from '@/services/services';
+
+import type { Service } from '@/services/services';
 import {
-  ArrowUpRight,
   Footprints,
   Flower2,
   Hand,
@@ -11,7 +10,6 @@ import {
   Leaf,
   Check,
 } from 'lucide-react';
-import Link from 'next/link';
 
 const items = [
   {
@@ -60,8 +58,8 @@ export function Treatment({
   toggle,
 }: {
   service: Service;
-  selected?: boolean;
-  toggle?: () => void;
+  selected: boolean;
+  toggle: () => void;
 }) {
   const item = items[rank(s)];
   const Icon = item?.Icon || Leaf;
@@ -81,14 +79,10 @@ export function Treatment({
         {price(s)}
         <small>{s.durationMinutes} min</small>
       </span>
-      {toggle ? (
-        <span className="tick">{selected && <Check size={16} />}</span>
-      ) : (
-        <ArrowUpRight className="out" />
-      )}
+      <span className="tick">{selected && <Check size={16} />}</span>
     </>
   );
-  return toggle ? (
+  return (
     <button
       type="button"
       className="treatment"
@@ -97,70 +91,5 @@ export function Treatment({
     >
       {body}
     </button>
-  ) : (
-    <Link
-      className="treatment"
-      href={'/agendamento?servico=' + encodeURIComponent(s.id)}
-    >
-      {body}
-    </Link>
-  );
-}
-export function Treatments() {
-  const [list, setList] = useState<Service[] | null>(null);
-  const [retry, setRetry] = useState(0);
-  useEffect(() => {
-    let active = true;
-    getServices()
-      .then((s) => {
-        if (active) setList(sorted(s));
-      })
-      .catch(() => {
-        if (active) setList([]);
-      });
-    return () => {
-      active = false;
-    };
-  }, [retry]);
-  return (
-    <section id="servicos" className="wrap offerings">
-      <div>
-        <p className="eyebrow">Serviços</p>
-        <h2>
-          Escolha o seu
-          <br />
-          <em>cuidado.</em>
-        </h2>
-        <p>
-          Selecione um serviço para ver os horários. Pode combinar vários na
-          mesma visita.
-        </p>
-      </div>
-      <div>
-        {list === null ? (
-          <p role="status">A consultar serviços…</p>
-        ) : list.length ? (
-          list.map((s) => <Treatment key={s.id} service={s} />)
-        ) : (
-          <p>
-            Serviços indisponíveis.{' '}
-            <button
-              className="underline"
-              onClick={() => {
-                setList(null);
-                setRetry(retry + 1);
-              }}
-            >
-              Tentar novamente
-            </button>{' '}
-            ou{' '}
-            <a className="underline" href="https://wa.me/351922296253">
-              falar pelo WhatsApp
-            </a>
-            .
-          </p>
-        )}
-      </div>
-    </section>
   );
 }

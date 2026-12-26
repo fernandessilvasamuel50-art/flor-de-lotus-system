@@ -3,11 +3,11 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { CalendarDays, Menu, X, UserRound } from 'lucide-react';
+import { CalendarDays, UserRound } from 'lucide-react';
 
 export function SiteHeader() {
   const path = usePathname();
-  const [open, setOpen] = useState(false);
+
   const [signed, setSigned] = useState(false);
   useEffect(() => {
     const sync = () =>
@@ -25,28 +25,17 @@ export function SiteHeader() {
     };
   }, [path]);
   return (
-    <header
-      className="topbar"
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') setOpen(false);
-      }}
-    >
+    <header className="topbar">
       <div className="wrap bar">
-        <Link href="/" className="wordmark" onClick={() => setOpen(false)}>
+        <Link href="/" className="wordmark">
           <Image src="/logo.png" width={52} height={52} alt="" />
           Sublime Pés
         </Link>
-        <nav
-          id="navigation"
-          className={open ? 'expanded' : ''}
-          aria-label="Principal"
-          onClick={() => setOpen(false)}
-        >
+        <nav aria-label="Principal">
           {[
             ['/', 'Início'],
-            ['/#servicos', 'Serviços'],
+            ['/agendamento', 'Agendamentos'],
             ['/sobre', 'Sobre'],
-            ['#contactos', 'Contactos'],
           ].map(([url, title]) => (
             <Link
               key={url}
@@ -62,30 +51,16 @@ export function SiteHeader() {
             className="profile"
             aria-label={signed ? 'Minha conta' : 'Entrar'}
             href={signed ? '/cliente/painel' : '/cliente/login'}
-            onClick={() => setOpen(false)}
           >
             <UserRound size={19} />
             <span>{signed ? 'Minha conta' : 'Entrar'}</span>
           </Link>
           {path !== '/agendamento' && (
-            <Link
-              className="cta"
-              href="/agendamento"
-              onClick={() => setOpen(false)}
-            >
+            <Link className="cta" href="/agendamento">
               <CalendarDays size={17} />
               Agendar
             </Link>
           )}
-          <button
-            className="mobileMenu"
-            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
-            aria-expanded={open}
-            aria-controls="navigation"
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <X /> : <Menu />}
-          </button>
         </div>
       </div>
     </header>
