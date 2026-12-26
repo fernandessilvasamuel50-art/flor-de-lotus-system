@@ -1,40 +1,27 @@
 'use client';
 
 import type { Service } from '@/services/services';
-import {
-  Footprints,
-  Flower2,
-  Hand,
-  Paintbrush,
-  Shell,
-  Leaf,
-  Check,
-} from 'lucide-react';
-
+import { Illustration } from './illustration';
+import { Check, Leaf } from 'lucide-react';
 const items = [
   {
     name: 'podologia',
-    Icon: Footprints,
     text: 'Avaliação e cuidado de calosidades, unhas encravadas e outras alterações dos pés.',
   },
   {
     name: 'reflexologia',
-    Icon: Shell,
     text: 'Massagem com pressão em pontos específicos da planta do pé.',
   },
   {
     name: 'spa',
-    Icon: Flower2,
     text: 'Banho morno, esfoliação e massagem dos pés.',
   },
   {
     name: 'pedicure',
-    Icon: Paintbrush,
     text: 'Preparação das unhas dos pés e aplicação de verniz gel.',
   },
   {
     name: 'manicure',
-    Icon: Hand,
     text: 'Cuidado das cutículas e acabamento em verniz gel nas mãos.',
   },
 ];
@@ -62,16 +49,16 @@ export function Treatment({
   toggle: () => void;
 }) {
   const item = items[rank(s)];
-  const Icon = item?.Icon || Leaf;
+
   const body = (
     <>
       <span className="lineIcon">
-        <Icon strokeWidth={1.35} />
+        {item ? <Illustration kind={item.name} /> : <Leaf />}
       </span>
       <span className="serviceCopy">
         <strong>{s.name.trim()}</strong>
         <small>
-          {item?.text || s.description}
+          {s.description?.trim() || item?.text}
           {s.requiresImage && ' Inclua uma foto no pedido.'}
         </small>
       </span>

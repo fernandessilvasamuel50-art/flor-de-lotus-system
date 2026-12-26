@@ -1,4 +1,4 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 html {
   scroll-behavior: smooth;
@@ -8,4 +8,29 @@ body {
   margin: 0;
   font-family: Arial, Helvetica, sans-serif;
   background: #f8f5f1;
+}
+:root {
+  --wine: #713c43;
+  --paper: #fbf8f4;
+  --edge: #dfcec0;
+  --heading: 'Cormorant Garamond', Georgia, serif;
+}
+:where(button, input, textarea, select) {
+  max-width: 100%;
+}
+@media (max-width: 800px) {
+  body :is(input, textarea, select) {
+    font-size: 16px !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

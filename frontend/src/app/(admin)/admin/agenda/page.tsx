@@ -1,14 +1,12 @@
 'use client';
+import { VisitActions } from '@/components/visit-actions';
 
-import { useEffect, useMemo, useState } from 'react';
-import FullCalendar from '@fullcalendar/react';
-import dayGridPlugin from '@fullcalendar/daygrid';
-import interactionPlugin from '@fullcalendar/interaction';
-import ptBrLocale from '@fullcalendar/core/locales/pt-br';
+import { useEffect, useState } from 'react';
+import { Calendar } from './calendar';
+import { civilLabel as formatDateLabel } from '@/services/clinic-date';
 import { API_URL } from '@/services/api';
 import {
   cancelAppointment,
-  completeAppointment,
   deleteAppointment,
   markNoShow,
 } from '@/services/admin-appointments';
@@ -16,7 +14,10 @@ import { ConfirmModal } from '@/components/confirm-modal';
 import { UiToast } from '@/components/ui-toast';
 
 // ✅ TIPO CORRIGIDO com services[] e finalPrice
-type Appointment = {
+export type Appointment = {
+  originalId?: string | null;
+  internalNote?: string | null;
+  customerId?: string;
   contactPhone?: string | null;
   id: string;
   appointmentDate: string;
@@ -36,42 +37,6 @@ type Appointment = {
     };
   }>;
 };
-
-type CalendarEvent = {
-  id: string;
-  title: string;
-  start: string;
-  allDay: false;
-  extendedProps: {
-    status: string;
-    customerName: string;
-    serviceName: string;
-    startTime: string;
-    dateLabel: string;
-    phone: string;
-    email: string;
-    priceLabel: string;
-  };
-};
-
-function formatDateLabel(dateString: string) {
-  const date = new Date(dateString);
-
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
-}
-
-function buildEventDateTime(dateString: string, time: string) {
-  const date = new Date(dateString);
-  const [hours, minutes] = time.split(':').map(Number);
-
-  date.setHours(hours, minutes, 0, 0);
-
-  return date.toISOString();
-}
 
 function getStatusLabel(status: string) {
   if (status === 'PENDING') return 'Pendente';
@@ -137,22 +102,24 @@ export default function AdminAgendaPage() {
 
   async function loadAppointments() {
     try {
-      setLoading(true);
-
       const res = await fetch(`${API_URL}/appointments`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}` },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}`,
+        },
         cache: 'no-store',
       });
 
       if (!res.ok) {
-        throw new Error('Erro ao buscar agendamentos.');
+        throw new Error('Não foi possível carregar as marcações.');
       }
 
       const data = await res.json();
       setAppointments(data);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Erro ao buscar agendamentos.';
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar as marcações.';
       setErrorMessage(message);
     } finally {
       setLoading(false);
@@ -160,79 +127,17 @@ export default function AdminAgendaPage() {
   }
 
   useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => { void loadAppointments(); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadAppointments();
+    });
     return () => cancelAnimationFrame(initialLoad);
   }, []);
 
   // ✅ EVENTS CORRIGIDO com múltiplos serviços e cálculo de preço
-  const events = useMemo<CalendarEvent[]>(() => {
-    return appointments.map((appointment) => {
-      const serviceNames =
-        appointment.services
-          ?.map((item) => item.service?.name)
-          .filter(Boolean)
-          .join(', ') || 'Serviço';
-
-      const servicesTotal = appointment.services?.reduce((total, item) => {
-        return total + Number(item.service?.price ?? 0);
-      }, 0) ?? 0;
-
-      const priceLabel =
-        appointment.finalPrice != null
-          ? `${appointment.finalPrice} €`
-          : servicesTotal > 0
-          ? `${servicesTotal} €`
-          : 'Por avaliação';
-
-      return {
-        id: appointment.id,
-        title: `${appointment.customer?.name ?? 'Cliente'} — ${serviceNames}`,
-        start: buildEventDateTime(
-          appointment.appointmentDate,
-          appointment.startTime,
-        ),
-        allDay: false,
-        extendedProps: {
-          status: appointment.status,
-          customerName: appointment.customer?.name ?? 'Cliente',
-          serviceName: serviceNames,
-          startTime: appointment.startTime,
-          dateLabel: formatDateLabel(appointment.appointmentDate),
-          phone: appointment.contactPhone ?? appointment.customer?.phone ?? 'Não informado',
-          email: appointment.customer?.email ?? 'Não informado',
-          priceLabel,
-        },
-      };
-    });
-  }, [appointments]);
-
-  // ✅ FUNÇÃO COMPLETE CORRIGIDA (sem prompt)
-  async function handleComplete(id: string) {
-    openConfirmModal(
-      'Concluir atendimento',
-      'Deseja marcar este atendimento como concluído?',
-      async () => {
-        try {
-          setModalLoading(true);
-          await completeAppointment(id); // sem finalPrice
-          setModalOpen(false);
-          setDetailOpen(false);
-          setSelectedAppointment(null);
-          showToast('Atendimento concluído com sucesso.', 'success');
-          await loadAppointments();
-        } catch {
-          showToast('Erro ao concluir atendimento.', 'error');
-        } finally {
-          setModalLoading(false);
-        }
-      },
-    );
-  }
-
   async function handleNoShow(id: string) {
     openConfirmModal(
       'Marcar não comparecimento',
-      'Deseja marcar este agendamento como não compareceu?',
+      'Confirma que o cliente faltou à consulta?',
       async () => {
         try {
           setModalLoading(true);
@@ -240,7 +145,7 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento marcado como não compareceu.', 'success');
+          showToast('Falta registada.', 'success');
           await loadAppointments();
         } catch {
           showToast('Erro ao marcar não comparecimento.', 'error');
@@ -253,8 +158,8 @@ export default function AdminAgendaPage() {
 
   async function handleCancel(id: string) {
     openConfirmModal(
-      'Cancelar agendamento',
-      'Deseja realmente cancelar este agendamento?',
+      'Cancelar marcação',
+      'Confirma o cancelamento desta marcação?',
       async () => {
         try {
           setModalLoading(true);
@@ -262,10 +167,10 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento cancelado com sucesso.', 'success');
+          showToast('Marcação cancelada.', 'success');
           await loadAppointments();
         } catch {
-          showToast('Erro ao cancelar agendamento.', 'error');
+          showToast('Não foi possível cancelar a marcação.', 'error');
         } finally {
           setModalLoading(false);
         }
@@ -275,8 +180,8 @@ export default function AdminAgendaPage() {
 
   async function handleDelete(id: string) {
     openConfirmModal(
-      'Excluir agendamento',
-      'Deseja realmente excluir este agendamento? Essa ação não poderá ser desfeita.',
+      'Eliminar marcação',
+      'Eliminar esta marcação? Esta ação é irreversível.',
       async () => {
         try {
           setModalLoading(true);
@@ -284,10 +189,16 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento excluído com sucesso.', 'success');
+          showToast('Marcação eliminada.', 'success');
           await loadAppointments();
-        } catch {
-          showToast('Erro ao excluir agendamento.', 'error');
+        } catch (err) {
+          setModalOpen(false);
+          showToast(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível alterar a marcação.',
+            'error',
+          );
         } finally {
           setModalLoading(false);
         }
@@ -303,13 +214,6 @@ export default function AdminAgendaPage() {
     if (status === 'CONFIRMED' || status === 'RESCHEDULED') {
       return (
         <div className="flex flex-wrap gap-3">
-          <button
-            onClick={() => handleComplete(selectedAppointment.id)}
-            className="rounded-full bg-[#A98C72] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-          >
-            Concluir atendimento
-          </button>
-
           <button
             onClick={() => handleNoShow(selectedAppointment.id)}
             className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
@@ -333,7 +237,7 @@ export default function AdminAgendaPage() {
           onClick={() => handleDelete(selectedAppointment.id)}
           className="rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] transition hover:bg-[#E7D6C7]"
         >
-          Excluir
+          Eliminar
         </button>
       </div>
     );
@@ -345,10 +249,9 @@ export default function AdminAgendaPage() {
         <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
           Agenda
         </p>
-        <h1 className="text-4xl font-semibold">Calendário de atendimentos</h1>
+        <h1 className="text-4xl font-semibold">Marcações</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-          Visualize os atendimentos do mês e clique em qualquer agendamento para
-          ver os detalhes e executar ações rápidas.
+          Hora de Lisboa · Selecione um dia para ver todas as marcações.
         </p>
       </div>
 
@@ -361,55 +264,22 @@ export default function AdminAgendaPage() {
       <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-4 shadow-sm sm:p-6">
         {loading ? (
           <div className="rounded-2xl bg-[#FBF8F4] px-4 py-6 text-sm text-[#8B735C]">
-            Carregando agenda...
+            A carregar agenda...
           </div>
         ) : (
-          <div className="admin-calendar">
-            <FullCalendar
-              plugins={[dayGridPlugin, interactionPlugin]}
-              initialView="dayGridMonth"
-              locale={ptBrLocale}
-              headerToolbar={{
-                left: 'today prev,next',
-                center: 'title',
-                right: '',
-              }}
-              buttonText={{
-                today: 'Hoje',
-              }}
-              height="auto"
-              events={events.map((event) => ({
-                ...event,
-                backgroundColor: getEventColor(event.extendedProps.status),
-                borderColor: getEventColor(event.extendedProps.status),
-                textColor: '#ffffff',
-              }))}
-              dayMaxEvents={3}
-              moreLinkText={(count) => `+${count} mais`}
-              eventTimeFormat={{
-                hour: '2-digit',
-                minute: '2-digit',
-                hour12: false,
-              }}
-              eventClick={(info) => {
-                const appointment = appointments.find(
-                  (item) => item.id === info.event.id,
-                );
-
-                if (!appointment) return;
-
-                setSelectedAppointment(appointment);
-                setDetailOpen(true);
-              }}
-              moreLinkClick="popover"
-            />
-          </div>
+          <Calendar
+            items={appointments}
+            open={(item) => {
+              setSelectedAppointment(item);
+              setDetailOpen(true);
+            }}
+          />
         )}
       </div>
 
       {detailOpen && selectedAppointment ? (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/30 px-4">
-          <div className="w-full max-w-xl rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-xl">
+          <div className="max-h-[90dvh] overflow-y-auto w-full max-w-xl rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-xl">
             <div className="mb-5 flex items-start justify-between gap-4">
               <div>
                 <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
@@ -438,7 +308,7 @@ export default function AdminAgendaPage() {
                 </span>
 
                 <span
-                  className="rounded-full px-3 py-1 text-xs font-medium text-white"
+                  className="rounded-full px-3 py-1 text-xs font-medium text-[#39241f]"
                   style={{
                     backgroundColor: getEventColor(selectedAppointment.status),
                   }}
@@ -464,7 +334,9 @@ export default function AdminAgendaPage() {
 
               <p className="text-sm text-[#8B735C]">
                 <strong>Telefone:</strong>{' '}
-                {selectedAppointment.contactPhone ?? selectedAppointment.customer?.phone ?? 'Não informado'}
+                {selectedAppointment.contactPhone ??
+                  selectedAppointment.customer?.phone ??
+                  'Não informado'}
               </p>
 
               <p className="text-sm text-[#8B735C]">
@@ -473,18 +345,23 @@ export default function AdminAgendaPage() {
               </p>
 
               <p className="text-sm text-[#8B735C]">
-                <strong>Preço:</strong>{' '}
+                <strong>Valor cobrado:</strong>{' '}
                 {selectedAppointment.finalPrice != null
                   ? `${selectedAppointment.finalPrice} €`
-                  : selectedAppointment.services?.length
-                  ? `${selectedAppointment.services.reduce((total, item) => {
-                      return total + Number(item.service?.price ?? 0);
-                    }, 0)} €`
-                  : 'Por avaliação'}
+                  : 'Não registado'}
               </p>
             </div>
 
-            <div className="mt-6">{renderActionButtons()}</div>
+            <div className="mt-6">
+              <VisitActions
+                visit={selectedAppointment}
+                done={() => {
+                  setDetailOpen(false);
+                  void loadAppointments();
+                }}
+              />
+              {renderActionButtons()}
+            </div>
           </div>
         </div>
       ) : null}

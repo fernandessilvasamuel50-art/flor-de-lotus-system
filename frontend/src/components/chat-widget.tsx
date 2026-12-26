@@ -29,14 +29,27 @@ const session = () => {
   }
 };
 
-export function ChatWidget() {
+export function ChatWidget({ booking = false }: { booking?: boolean }) {
   const path = usePathname() || '/';
-  if (path === messagesPath) return null;
+  if (path === messagesPath || (path === '/agendamento' && !booking))
+    return null;
   return <SessionChat key={path} path={path} />;
 }
 
 function SessionChat({ path }: { path: string }) {
   const userId = useSyncExternalStore(subscribe, session, () => null);
+  if (!userId && (path === '/' || path === '/sobre'))
+    return (
+      <div className="messenger">
+        <Link
+          className="chatIcon"
+          aria-label="Entrar para falar com a Roseli"
+          href={'/cliente/login?redirect=' + encodeURIComponent(messagesPath)}
+        >
+          <MessageCircle />
+        </Link>
+      </div>
+    );
   return <Chat key={userId || 'guest'} signed={!!userId} path={path} />;
 }
 
@@ -92,7 +105,27 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
     };
   }, [open, signed]);
   useEffect(() => {
-    if (open) input.current?.focus({ preventScroll: true });
+    if (!open) return;
+    input.current?.focus({ preventScroll: true });
+    const v = window.visualViewport;
+    if (!v) return;
+    const fit = () => {
+      document.documentElement.style.setProperty(
+        '--chatHeight',
+        v.height + 'px',
+      );
+      document.documentElement.style.setProperty(
+        '--keyboard',
+        Math.max(0, innerHeight - v.height - v.offsetTop) + 'px',
+      );
+    };
+    fit();
+    v.addEventListener('resize', fit);
+    v.addEventListener('scroll', fit);
+    return () => {
+      v.removeEventListener('resize', fit);
+      v.removeEventListener('scroll', fit);
+    };
   }, [open]);
   useEffect(() => {
     const el = history.current;

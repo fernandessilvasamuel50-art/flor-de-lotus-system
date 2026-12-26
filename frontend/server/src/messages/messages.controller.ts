@@ -77,8 +77,14 @@ export class MessagesController {
 
   @Patch('admin/conversations/:id/read')
   @UseGuards(AdminJwtAuthGuard)
-  async markAdminConversationAsRead(@Param('id') id: string) {
-    return this.messagesService.markAdminConversationAsRead(id);
+  async markAdminConversationAsRead(
+    @Param('id') id: string,
+    @Body('ids') ids?: string[],
+  ) {
+    return this.messagesService.markAdminConversationAsRead(
+      id,
+      Array.isArray(ids) ? ids.filter((i) => typeof i === 'string') : undefined,
+    );
   }
 
   private async getAuthenticatedCustomerId(authorization?: string) {

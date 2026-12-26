@@ -57,6 +57,11 @@ model Customer {
 }
 
 model Appointment {
+  originalId String?
+  original Appointment? @relation("ReturnVisits", fields:[originalId],references:[id],onDelete:Restrict)
+  returns Appointment[] @relation("ReturnVisits")
+  internalNote String?
+  @@index([appointmentDate,startTime],map:"clinic_schedule")
   id              String              @id @default(uuid())
   customerId      String
   appointmentDate DateTime

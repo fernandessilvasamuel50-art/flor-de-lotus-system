@@ -54,33 +54,39 @@ export class MessagesService {
       throw new NotFoundException('Cliente não encontrado.');
     }
 
-    const conversation = await this.prisma.conversation.upsert({
-      where: { customerId },
-      create: { customerId },
-      update: { updatedAt: new Date() },
-    });
+    const { message, notify } = await this.prisma.$transaction(async (tx) => {
+      // The upsert locks this conversation until commit, serialising sends and reads.
+      const conversation = await tx.conversation.upsert({
+        where: { customerId },
+        create: { customerId },
+        update: { updatedAt: new Date() },
+      });
 
-    const message = await this.prisma.message.create({
-      data: {
-        conversationId: conversation.id,
-        senderType: MessageSender.CUSTOMER,
-        content: normalizedContent,
-      },
-    });
+      const unread = await tx.message.findFirst({
+        where: {
+          conversationId: conversation.id,
+          senderType: MessageSender.CUSTOMER,
+          readAt: null,
+        },
+        select: { id: true },
+      });
+      const message = await tx.message.create({
+        data: {
+          conversationId: conversation.id,
+          senderType: MessageSender.CUSTOMER,
+          content: normalizedContent,
+        },
+      });
 
-    await this.prisma.conversation.update({
-      where: { id: conversation.id },
-      data: { updatedAt: new Date() },
-    });
+      await tx.conversation.update({
+        where: { id: conversation.id },
+        data: { updatedAt: new Date() },
+      });
 
-    void this.mailService
-      .sendNewMessageToAdmin({
-        customerName: customer.name,
-        customerEmail: customer.email || 'E-mail não informado',
-        customerPhone: customer.phone,
-        messagePreview: normalizedContent,
-      })
-      .catch(() => {
+      return { message, notify: !unread };
+    });
+    if (notify)
+      await this.mailService.sendNewMessageToAdmin().catch(() => {
         console.error('Erro ao enviar e-mail de nova mensagem:');
       });
 
@@ -225,7 +231,6 @@ export class MessagesService {
         .sendMessageReplyToCustomer({
           customerName: conversation.customer.name,
           customerEmail: conversation.customer.email,
-          messagePreview: normalizedContent,
         })
         .catch(() => {
           console.error('Erro ao enviar e-mail de resposta:');
@@ -235,18 +240,22 @@ export class MessagesService {
     return message;
   }
 
-  async markAdminConversationAsRead(conversationId: string) {
+  async markAdminConversationAsRead(conversationId: string, ids?: string[]) {
     await this.ensureConversationExists(conversationId);
 
-    return this.prisma.message.updateMany({
-      where: {
-        conversationId,
-        senderType: MessageSender.CUSTOMER,
-        readAt: null,
-      },
-      data: {
-        readAt: new Date(),
-      },
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT id FROM "Conversation" WHERE id=${conversationId} FOR UPDATE`;
+      return tx.message.updateMany({
+        where: {
+          conversationId,
+          senderType: MessageSender.CUSTOMER,
+          ...(ids ? { id: { in: ids } } : {}),
+          readAt: null,
+        },
+        data: {
+          readAt: new Date(),
+        },
+      });
     });
   }
 

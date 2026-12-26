@@ -1,5 +1,5 @@
 'use client';
-import {MessagesSquare} from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UiToast } from '@/components/ui-toast';
@@ -51,6 +51,22 @@ function previewMessage(message: ChatMessage | null) {
 }
 
 export default function AdminMensagensPage() {
+  useEffect(() => {
+    const v = window.visualViewport;
+    if (!v) return;
+    function resize() {
+      document.documentElement.style.setProperty('--visible', v!.height + 'px');
+      document.documentElement.style.setProperty('--top', v!.offsetTop + 'px');
+    }
+    resize();
+    v.addEventListener('resize', resize);
+    v.addEventListener('scroll', resize);
+    return () => {
+      v.removeEventListener('resize', resize);
+      v.removeEventListener('scroll', resize);
+    };
+  }, []);
+  const opened = useRef<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const [conversations, setConversations] = useState<
     AdminConversationSummary[]
@@ -63,7 +79,14 @@ export default function AdminMensagensPage() {
   const [totalUnread, setTotalUnread] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingConversation, setLoadingConversation] = useState(false);
-  const [content, setContent] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const content = selectedConversationId
+    ? (drafts[selectedConversationId] ?? '')
+    : '';
+  function setContent(text: string) {
+    if (selectedConversationId)
+      setDrafts((current) => ({ ...current, [selectedConversationId]: text }));
+  }
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [toastOpen, setToastOpen] = useState(false);
@@ -78,28 +101,21 @@ export default function AdminMensagensPage() {
     }, 2500);
   }, []);
 
-  const loadConversationList = useCallback(
-    async (showLoading = false) => {
-      try {
-        if (showLoading) setLoadingList(true);
-        const data = await listAdminConversations();
+  const loadConversationList = useCallback(async (showLoading = false) => {
+    try {
+      if (showLoading) setLoadingList(true);
+      const data = await listAdminConversations();
 
-        setConversations(data.conversations);
-        setTotalUnread(data.unreadCount);
-
-        if (!selectedConversationId && data.conversations.length > 0) {
-          setSelectedConversationId(data.conversations[0].id);
-        }
-      } catch (error) {
-        const message =
-          error instanceof Error ? error.message : 'Erro ao buscar conversas.';
-        setErrorMessage(message);
-      } finally {
-        if (showLoading) setLoadingList(false);
-      }
-    },
-    [selectedConversationId],
-  );
+      setConversations(data.conversations);
+      setTotalUnread(data.unreadCount);
+    } catch (error) {
+      const message =
+        error instanceof Error ? error.message : 'Erro ao buscar conversas.';
+      setErrorMessage(message);
+    } finally {
+      if (showLoading) setLoadingList(false);
+    }
+  }, []);
 
   const loadConversation = useCallback(
     async (conversationId: string, showLoading = false) => {
@@ -108,10 +124,16 @@ export default function AdminMensagensPage() {
         setErrorMessage('');
 
         const data = await getAdminConversation(conversationId);
+        if (document.hidden || opened.current !== conversationId) return;
         setConversation(data);
 
         if (data.unreadCount > 0) {
-          await markAdminConversationAsRead(conversationId);
+          await markAdminConversationAsRead(
+            conversationId,
+            data.messages
+              .filter((m) => m.senderType === 'CUSTOMER' && !m.readAt)
+              .map((m) => m.id),
+          );
           await loadConversationList(false);
         }
       } catch (error) {
@@ -126,7 +148,9 @@ export default function AdminMensagensPage() {
   );
 
   useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => { void loadConversationList(true); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadConversationList(true);
+    });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -143,7 +167,9 @@ export default function AdminMensagensPage() {
   useEffect(() => {
     if (!selectedConversationId) return;
 
-    const initialLoad = requestAnimationFrame(() => { void loadConversation(selectedConversationId, true); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadConversation(selectedConversationId, true);
+    });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -164,7 +190,13 @@ export default function AdminMensagensPage() {
   async function handleSubmit() {
     const normalizedContent = content.trim();
 
-    if (!normalizedContent || sending || !selectedConversationId) return;
+    if (
+      !normalizedContent ||
+      sending ||
+      !selectedConversationId ||
+      conversation?.id !== selectedConversationId
+    )
+      return;
 
     if (normalizedContent.length > MAX_MESSAGE_LENGTH) {
       setErrorMessage(
@@ -181,7 +213,8 @@ export default function AdminMensagensPage() {
         normalizedContent,
       );
       setConversation((current) =>
-        current
+        current?.id === selectedConversationId &&
+        !current.messages.some((m) => m.id === message.id)
           ? {
               ...current,
               messages: [...current.messages, message],
@@ -224,7 +257,10 @@ export default function AdminMensagensPage() {
         </div>
       ) : null}
 
-      <section className="grid min-h-[620px] overflow-hidden rounded-[32px] border border-[#E8DDD1] bg-white shadow-sm xl:grid-cols-[360px_1fr]">
+      <section
+        data-open={!!selectedConversationId}
+        className="inbox grid min-h-[620px] overflow-hidden rounded-[32px] border border-[#E8DDD1] bg-white shadow-sm xl:grid-cols-[360px_1fr]"
+      >
         <aside className="border-b border-[#E8DDD1] bg-[#FFF9F6] xl:border-b-0 xl:border-r">
           <div className="border-b border-[#E8DDD1] px-5 py-4">
             <h2 className="text-xl font-semibold">Conversas</h2>
@@ -233,11 +269,15 @@ export default function AdminMensagensPage() {
           <div className="max-h-[620px] overflow-y-auto p-3">
             {loadingList ? (
               <div className="rounded-2xl border border-dashed border-[#DCCDBE] bg-white px-4 py-3 text-sm text-[#8B735C]">
-                Carregando conversas...
+                A carregar conversas...
               </div>
             ) : conversations.length === 0 ? (
               <div className="rounded-[24px] border border-[#E8DDD1] bg-white px-5 py-8 text-center">
-                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
+                <MessagesSquare
+                  className="mx-auto"
+                  size={32}
+                  strokeWidth={1.4}
+                />
                 <p className="mt-3 text-sm leading-6 text-[#8B735C]">
                   Nenhuma conversa foi iniciada ainda.
                 </p>
@@ -252,7 +292,12 @@ export default function AdminMensagensPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setSelectedConversationId(item.id)}
+                      onClick={() => {
+                        if (selected) return;
+                        setConversation(null);
+                        opened.current = item.id;
+                        setSelectedConversationId(item.id);
+                      }}
                       className={`rounded-[22px] border px-4 py-3 text-left transition ${
                         selected
                           ? 'border-[#BFA58A] bg-white'
@@ -301,6 +346,16 @@ export default function AdminMensagensPage() {
         </aside>
 
         <div className="flex min-h-[620px] flex-col">
+          <button
+            className="xl:hidden p-3 text-left"
+            onClick={() => {
+              opened.current = null;
+              setSelectedConversationId(null);
+              setConversation(null);
+            }}
+          >
+            ← Conversas
+          </button>
           {conversation ? (
             <>
               <div className="border-b border-[#E8DDD1] px-6 py-5">
@@ -320,7 +375,11 @@ export default function AdminMensagensPage() {
                   </div>
                 ) : conversation.messages.length === 0 ? (
                   <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                    <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
+                    <MessagesSquare
+                      className="mx-auto"
+                      size={32}
+                      strokeWidth={1.4}
+                    />
                     <h3 className="mt-4 text-2xl font-semibold">
                       Conversa sem mensagens
                     </h3>
@@ -343,7 +402,9 @@ export default function AdminMensagensPage() {
                             }`}
                           >
                             <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] opacity-80">
-                              {isAdmin ? 'Sublime Pés' : conversation.customer.name}
+                              {isAdmin
+                                ? 'Sublime Pés'
+                                : conversation.customer.name}
                             </p>
                             <p className="whitespace-pre-wrap break-words text-sm leading-6">
                               {message.content}
@@ -362,6 +423,7 @@ export default function AdminMensagensPage() {
 
               <div className="border-t border-[#E8DDD1] bg-white p-4 sm:p-6">
                 <textarea
+                  readOnly={sending}
                   value={content}
                   onChange={(event) => setContent(event.target.value)}
                   onKeyDown={(event) => {
@@ -372,7 +434,8 @@ export default function AdminMensagensPage() {
                   }}
                   maxLength={MAX_MESSAGE_LENGTH}
                   rows={3}
-                  placeholder="Digite sua resposta..."
+                  aria-label="Resposta"
+                  placeholder="Escreva a sua resposta…"
                   className="w-full resize-none rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#BFA58A]"
                 />
                 <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -385,7 +448,7 @@ export default function AdminMensagensPage() {
                     onClick={handleSubmit}
                     className="rounded-full bg-[#BFA58A] px-6 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {sending ? 'Enviando...' : 'Enviar resposta'}
+                    {sending ? 'A enviar...' : 'Enviar resposta'}
                   </button>
                 </div>
               </div>
@@ -393,7 +456,11 @@ export default function AdminMensagensPage() {
           ) : (
             <div className="flex min-h-[620px] items-center justify-center bg-[#FCFAF8] p-6">
               <div className="max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
+                <MessagesSquare
+                  className="mx-auto"
+                  size={32}
+                  strokeWidth={1.4}
+                />
                 <h2 className="mt-4 text-2xl font-semibold">
                   Selecione uma conversa
                 </h2>

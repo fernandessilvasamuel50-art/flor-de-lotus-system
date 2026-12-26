@@ -18,17 +18,9 @@ type CustomerAppointmentEmailPayload = {
   startTime: string;
 };
 
-type AdminMessageNotificationPayload = {
-  customerName: string;
-  customerEmail: string;
-  customerPhone: string;
-  messagePreview: string;
-};
-
 type CustomerMessageNotificationPayload = {
   customerName: string;
   customerEmail: string;
-  messagePreview: string;
 };
 
 type EmailTemplateParams = {
@@ -51,7 +43,10 @@ export class MailService {
   private readonly brandSignature =
     'Sublime Pés • Cuidado profissional, conforto e bem-estar';
   private readonly frontendUrl =
-    process.env.FRONTEND_URL?.replace(/\/$/, '') || (process.env.NODE_ENV === 'production' ? 'https://sublimepes.agendaclinte.com.br' : 'http://localhost:3000');
+    process.env.FRONTEND_URL?.replace(/\/$/, '') ||
+    (process.env.NODE_ENV === 'production'
+      ? 'https://sublimepes.agendaclinte.com.br'
+      : 'http://localhost:3000');
 
   private readonly fromEmail =
     process.env.MAIL_FROM || 'roselipereiradasilva2411@gmail.com';
@@ -107,14 +102,6 @@ export class MailService {
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#039;');
-  }
-
-  private getMessagePreview(value: string): string {
-    const normalized = value.trim().replace(/\s+/g, ' ');
-    const preview =
-      normalized.length > 180 ? `${normalized.slice(0, 177)}...` : normalized;
-
-    return this.escapeHtml(preview);
   }
 
   private renderTemplate(params: EmailTemplateParams): string {
@@ -361,9 +348,7 @@ export class MailService {
     });
   }
 
-  async sendNewMessageToAdmin(
-    data: AdminMessageNotificationPayload,
-  ): Promise<void> {
+  async sendNewMessageToAdmin(): Promise<void> {
     const adminMessagesUrl = this.buildUrl('/admin/mensagens');
 
     await this.sendEmail({
@@ -377,18 +362,9 @@ export class MailService {
       htmlContent: this.renderTemplate({
         eyebrow: 'Atendimento online',
         title: 'Nova mensagem recebida',
-        intro: `${this.escapeHtml(
-          data.customerName,
-        )} enviou uma nova mensagem pelo atendimento online da Sublime Pés.`,
-        details: `
-          ${this.detailRow('Cliente', data.customerName)}
-          ${this.detailRow('E-mail', data.customerEmail)}
-          ${this.detailRow('Telefone', data.customerPhone)}
-          <p style="margin:18px 0 8px;color:#6F5358;font-size:15px;"><strong>Preview da mensagem:</strong></p>
-          <p style="margin:0;color:#7B6261;font-size:14px;line-height:1.6;">${this.getMessagePreview(
-            data.messagePreview,
-          )}</p>
-        `,
+        intro:
+          'Há uma nova mensagem por ler. Inicie sessão no painel para responder.',
+        details: '',
         cta: {
           label: 'Ver e responder',
           url: adminMessagesUrl,
@@ -409,19 +385,14 @@ export class MailService {
           name: data.customerName,
         },
       ],
-      subject: `💌 Você recebeu uma resposta • ${this.brandName}`,
+      subject: `💌 Recebeu uma resposta • ${this.brandName}`,
       htmlContent: this.renderTemplate({
         eyebrow: 'Atendimento online',
-        title: 'Você recebeu uma resposta',
+        title: 'Recebeu uma resposta',
         intro: `Olá, <strong>${this.escapeHtml(
           data.customerName,
-        )}</strong>! A Sublime Pés respondeu sua mensagem no atendimento online.`,
-        details: `
-          <p style="margin:0 0 8px;color:#6F5358;font-size:15px;"><strong>Preview da resposta:</strong></p>
-          <p style="margin:0;color:#7B6261;font-size:14px;line-height:1.6;">${this.getMessagePreview(
-            data.messagePreview,
-          )}</p>
-        `,
+        )}</strong>! A Sublime Pés respondeu à sua mensagem no atendimento online.`,
+        details: '',
         cta: {
           label: 'Ver mensagem',
           url: customerMessagesUrl,

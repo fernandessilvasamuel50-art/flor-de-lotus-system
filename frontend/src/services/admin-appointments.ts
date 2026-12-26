@@ -140,3 +140,18 @@ export async function analyzeAppointment(
 
   return result;
 }
+export async function saveVisit(
+  id: string,
+  action: 'return' | 'price' | 'complete',
+  body: object,
+) {
+  const response = await fetch(`${API_URL}/appointments/${id}/${action}`, {
+    method: action === 'return' ? 'POST' : 'PATCH',
+    headers: buildAdminHeaders(true),
+    body: JSON.stringify(body),
+  });
+  if (!response.ok)
+    throw new Error(
+      (await response.json()).message || 'Não foi possível guardar.',
+    );
+}

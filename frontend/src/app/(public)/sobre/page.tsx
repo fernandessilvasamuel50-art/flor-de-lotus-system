@@ -37,18 +37,15 @@ export default function Sobre() {
             <Link className="cta" href="/agendamento">
               Agendar <ArrowRight size={18} />
             </Link>
-            <a className="textlink" href="https://wa.me/351922296253">
-              Falar no WhatsApp
-            </a>
           </div>
         </div>
         <div className="aboutLogo">
           <Image
-            src="/logo.png"
-            width={512}
-            height={512}
+            src="/gabinete.png"
+            width={576}
+            height={1024}
             priority
-            alt="Sublime Pés"
+            alt="Cadeira de atendimento no gabinete da Sublime Pés em Albufeira"
           />
           <Sprout />
         </div>

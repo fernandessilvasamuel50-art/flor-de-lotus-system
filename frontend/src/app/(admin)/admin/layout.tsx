@@ -49,7 +49,11 @@ export default function AdminLayout({
       .catch(() => {
         if (active) {
           setIsAuthenticated(false);
-          router.replace('/admin/login');
+          router.replace(
+            window.location.pathname === '/admin/mensagens'
+              ? '/admin/login?next=mensagens'
+              : '/admin/login',
+          );
         }
       })
       .finally(() => {
@@ -102,7 +106,7 @@ export default function AdminLayout({
   const pages = [
     ['dashboard', 'Visão geral', LayoutDashboard],
     ['agenda', 'Agenda', CalendarDays],
-    ['solicitacoes', 'Solicitações', ClipboardList],
+    ['solicitacoes', 'Pedidos', ClipboardList],
     ['mensagens', 'Mensagens', MessagesSquare],
     ['meu-negocio', 'Meu negócio', Store],
   ] as const;
