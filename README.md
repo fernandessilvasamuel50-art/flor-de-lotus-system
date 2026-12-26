@@ -118,7 +118,7 @@ The backend also includes integrations for email and messaging services.
 
 ## Architecture
 
-Sublime Pés follows a separated frontend and backend architecture.
+Next.js serves the UI and mounts the NestJS API under `/api` in the same Node.js deployment. The function initializes NestJS on demand and reuses it across warm requests.
 
 ### Frontend
 
@@ -184,14 +184,12 @@ A typical appointment follows this flow:
 
 ```text
 flor-de-lotus-system/
-├── backend/
-│   ├── prisma/
-│   ├── src/
-│   ├── test/
-│   └── package.json
-│
 ├── frontend/
-│   ├── app/
+│   ├── src/app/
+│   ├── src/pages/api/
+│   ├── server/
+│   │   ├── prisma/
+│   │   └── src/
 │   ├── public/
 │   └── package.json
 │
@@ -226,87 +224,47 @@ git clone https://github.com/fernandessilvasamuel50-art/flor-de-lotus-system.git
 cd flor-de-lotus-system
 ```
 
-### Backend
+### Run locally
 
-```bash
-cd backend
-npm install
-```
-
-Configure the required environment variables in your local `.env` file.
-
-Then generate the Prisma client:
-
-```bash
-npx prisma generate
-```
-
-Run the backend in development mode:
-
-```bash
-npm run start:dev
-```
-
-### Frontend
-
-Open another terminal:
+Use a dedicated PostgreSQL database. Export `DATABASE_URL` and a random
+`JWT_SECRET` in your shell. Leave production mail credentials unset.
 
 ```bash
 cd frontend
-npm install
+npm ci
+npx prisma migrate deploy --schema=server/prisma/schema.prisma
 npm run dev
 ```
 
----
+Restart the development command after changing the server modules. It compiles
+the API before starting Next.js. Browser requests use the relative path `/api`.
 
-## Environment Variables
+### Deployment
 
-The application requires environment variables for database access, authentication, public URLs and notification services.
+Use `frontend` as the Vercel root and `npm run build` as the build command.
+Configure server-only production variables in Vercel.
 
-```env
-DATABASE_URL=
-JWT_SECRET=
+- `DATABASE_URL` uses the external Render PostgreSQL connection URL.
+- `JWT_SECRET` must match the previous signing secret to preserve existing sessions.
+- `BREVO_API_KEY`, `ADMIN_NOTIFICATION_EMAIL`, `MAIL_FROM` and optional `MAIL_FROM_NAME` configure transactional email.
+- `FRONTEND_URL` defaults to the canonical Sublime Pés HTTPS origin in production.
+  If overriding it, omit the trailing slash. Set `CORS_ORIGINS` only for additional trusted origins, including the canonical origin in the list.
 
-# Frontend/backend URLs
-FRONTEND_URL=
-CORS_ORIGINS=
-NEXT_PUBLIC_API_URL=
+The production prebuild validates required settings and runs Prisma migrations.
+Review pending migrations before publishing. New photos up to 4 MiB are stored
+in PostgreSQL. Legacy image links require their original files. Monitor storage.
+Preview builds skip migrations and need separate test credentials for API use.
+Do not copy production data into previews.
 
-# Email configuration
-BREVO_API_KEY=
-MAIL_FROM=
-MAIL_FROM_NAME=Sublime Pés
-ADMIN_NOTIFICATION_EMAIL=
+### Tests
 
-# Twilio
-TWILIO_ACCOUNT_SID=
-TWILIO_AUTH_TOKEN=
-TWILIO_WHATSAPP_NUMBER=
-```
+From the repository root after building, run `npm run security:test`.
+Set `SECURITY_API_URL` to the full base URL ending in `/api` and
+`SECURITY_FRONTEND_URL` to the site origin for `npm run security:smoke`.
 
-Real credentials are not included in the repository.
-
----
-
-## Testing
-
-The backend includes support for unit and end-to-end testing.
-
-```bash
-npm run test
-```
-
-For end-to-end tests:
-
-```bash
-npm run test:e2e
-```
-
-For coverage:
-
-```bash
-npm run test:cov
-```
+The integration test `frontend/scripts/check-api.mjs` creates synthetic records.
+Use only a disposable PostgreSQL on 127.0.0.1 port 55432 with the built app on
+port 3117, identical FRONTEND_URL in both processes and no email credentials.
 
 ---
 
