@@ -885,3 +885,289 @@
     transition: none !important;
   }
 }
+
+/* Linhas e estrelas da marca */
+.sublime {
+  --rose: #99594f;
+  --wine: #6a3440;
+  --copper: #b47465;
+}
+.sublime .sprout {
+  color: var(--copper);
+  width: 72px;
+  pointer-events: none;
+  flex-shrink: 0;
+}
+.sublime .wordmark .sprout {
+  width: 57px;
+  transform: rotate(-8deg);
+  margin-left: -4px;
+}
+.topbar {
+  background: linear-gradient(96deg, #f9efea, #fffbf8 45%, #f9ede7);
+  border-color: #e8ccc2;
+}
+.topbar .wordmark,
+.sublime .book h1,
+.sublime .about h1 {
+  color: var(--wine);
+}
+.topbar .cta,
+.sublime .chatIcon,
+.sublime #confirm-booking {
+  background: var(--wine);
+}
+.sublime .steps > .sprout {
+  order: 5;
+  margin-left: auto;
+  width: 95px;
+}
+.sublime .bottomline .sprout {
+  color: #eac5b5;
+  width: 68px;
+}
+.gallery h2 .sprout {
+  display: inline-block;
+  vertical-align: middle;
+  margin-left: 12px;
+}
+.aboutLogo {
+  position: relative;
+  isolation: isolate;
+}
+.about .aboutLogo img {
+  width: 100%;
+  border-radius: 50%;
+  box-shadow: 0 18px 50px #6a344010;
+}
+.aboutLogo:before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+  border: 1px solid #d4a296;
+  border-radius: 50%;
+  border-bottom-color: transparent;
+  z-index: -1;
+}
+.aboutLogo .sprout {
+  position: absolute;
+  width: 34%;
+  bottom: -3%;
+  right: 0;
+  transform: rotate(-12deg);
+}
+.review {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  line-height: 1.45;
+  margin-top: 21px;
+  padding-top: 18px;
+  border-top: 1px solid #d5beb1;
+  font-size: 14px;
+}
+.review input {
+  width: 19px;
+  height: 19px;
+  flex: none;
+  margin-top: 1px;
+}
+.field small {
+  display: block;
+  margin-top: 5px;
+  color: var(--muted);
+  font-weight: 400;
+}
+.messenger {
+  position: fixed;
+  z-index: 110;
+  right: clamp(12px, 2vw, 32px);
+  bottom: max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  flex-direction: column;
+  gap: 12px;
+}
+.messenger .chatIcon {
+  position: relative;
+  box-shadow: 0 5px 16px #53272835;
+}
+.chatIcon b {
+  position: absolute;
+  right: -4px;
+  top: -5px;
+  padding: 2px 6px;
+  color: var(--wine);
+  background: #ffe5d4;
+  border-radius: 20px;
+  font-size: 12px;
+}
+.flyout {
+  background: #fffcf9;
+  width: min(355px, calc(100vw - 32px));
+  max-height: min(510px, calc(100dvh - 108px));
+  display: flex;
+  flex-direction: column;
+  overflow: auto;
+  border-radius: 21px;
+  box-shadow: 0 10px 50px #5a392b35;
+  border: 1px solid #e6d0c5;
+  font-size: 14px;
+}
+.flyout header,
+.flyout form {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 14px;
+}
+.flyout header {
+  color: white;
+  background: var(--wine);
+}
+.flyout header img {
+  width: 44px;
+  height: 44px;
+  object-fit: cover;
+  object-position: 50% 18%;
+  border-radius: 50%;
+}
+.flyout header div {
+  flex: 1;
+}
+.flyout strong {
+  font-size: 17px;
+  font-weight: 550;
+}
+.flyout header span {
+  display: block;
+  font-size: 12px;
+  color: #f9dbce;
+}
+.flyout header svg {
+  width: 21px;
+}
+.flyout header button,
+.flyout header a {
+  padding: 5px;
+}
+.flyout a:not(header a) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 70px;
+  max-height: 270px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px 14px;
+  background: #fbf4ee;
+}
+.history > div {
+  max-width: 86%;
+  padding: 10px 13px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.45;
+}
+.history .mine {
+  align-self: flex-end;
+  background: #764350;
+  color: white;
+  border-radius: 17px 17px 3px 17px;
+}
+.history .theirs {
+  align-self: flex-start;
+  background: white;
+  border-radius: 17px 17px 17px 3px;
+  border: 1px solid #efded5;
+}
+.history time {
+  display: block;
+  text-align: right;
+  font-size: 10px;
+  opacity: 0.8;
+  margin-top: 4px;
+}
+.flyout textarea {
+  flex: 1;
+  resize: none;
+  border-radius: 14px;
+  background: #f7eee9;
+  padding: 10px 12px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.flyout form button {
+  background: var(--wine);
+  display: flex;
+  align-items: center;
+  border-radius: 24px;
+  color: white;
+  padding: 12px;
+  gap: 4px;
+  font-size: 12px;
+}
+.flyout p[role='alert'] {
+  padding: 10px 14px;
+  color: #8a3143;
+}
+.fullChat {
+  text-align: center;
+  padding: 0 0 16px;
+  font-size: 13px;
+}
+@media (max-width: 920px) {
+  .sublime:has(.book .treatment[aria-pressed='true'])
+    .messenger:not(:has(.flyout)) {
+    bottom: 122px;
+  }
+  .messenger .chatIcon {
+    padding: 12px;
+  }
+  .aboutLogo {
+    width: 85%;
+    margin: 0 auto 12px;
+  }
+}
+@media (max-width: 600px) {
+  .sublime .wordmark .sprout {
+    width: 32px;
+  }
+  .sublime .steps > .sprout {
+    width: 38px;
+  }
+  .sublime .steps {
+    gap: 11px;
+  }
+  .gallery h2 .sprout {
+    width: 49px;
+  }
+  .sublime .bottomline .sprout {
+    display: none;
+  }
+  .messenger:has(.flyout) {
+    bottom: 12px;
+    right: 16px;
+  }
+  .messenger:has(.flyout) .chatIcon {
+    display: none;
+  }
+  .flyout {
+    max-height: calc(100dvh - 32px);
+  }
+  .flyout form {
+    gap: 6px;
+    padding: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .steps > .sprout,
+  .sublime .wordmark .sprout {
+    display: none;
+  }
+}

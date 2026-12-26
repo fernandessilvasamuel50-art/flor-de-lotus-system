@@ -1,111 +1,260 @@
 'use client';
 
-import { MessageCircle, X } from 'lucide-react';
-/* eslint-disable react-hooks/set-state-in-effect */
-
-import { usePathname, useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
-import { getCustomerConversation } from '@/services/messages';
+import { ArrowUpRight, MessageCircle, Send, X } from 'lucide-react';
+import Image from 'next/image';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import {
+  getCustomerConversation,
+  markCustomerMessagesAsRead,
+  sendCustomerMessage,
+  type ChatMessage,
+} from '@/services/messages';
 
 const messagesPath = '/cliente/painel/mensagens';
-
-export function ChatWidget() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [open, setOpen] = useState(false);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(0);
-
-  useEffect(() => {
-    const token = localStorage.getItem('customer_token');
-    const customer = localStorage.getItem('customer_data');
-    const authenticated = Boolean(token && customer);
-
-    setIsAuthenticated(authenticated);
-
-    if (!authenticated) {
-      setUnreadCount(0);
-      return;
-    }
-
-    getCustomerConversation()
-      .then((conversation) => setUnreadCount(conversation.unreadCount))
-      .catch(() => setUnreadCount(0));
-  }, [pathname]);
-
-  useEffect(() => {
-    if (!open || !isAuthenticated) return;
-
-    const interval = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return;
-
-      getCustomerConversation()
-        .then((conversation) => setUnreadCount(conversation.unreadCount))
-        .catch(() => undefined);
-    }, 10000);
-
-    return () => window.clearInterval(interval);
-  }, [open, isAuthenticated]);
-
-  if (
-    pathname === messagesPath ||
-    pathname === '/agendamento' ||
-    !isAuthenticated
-  ) {
+const subscribe = (notify: () => void) => {
+  window.addEventListener('storage', notify);
+  return () => window.removeEventListener('storage', notify);
+};
+const session = () => {
+  if (!localStorage.getItem('customer_token')) return null;
+  try {
+    return (
+      (JSON.parse(localStorage.getItem('customer_data') || '{}')
+        .id as string) || 'signed'
+    );
+  } catch {
     return null;
   }
+};
 
+export function ChatWidget() {
+  const path = usePathname() || '/';
+  if (path === messagesPath) return null;
+  return <SessionChat key={path} path={path} />;
+}
+
+function SessionChat({ path }: { path: string }) {
+  const userId = useSyncExternalStore(subscribe, session, () => null);
+  return <Chat key={userId || 'guest'} signed={!!userId} path={path} />;
+}
+
+function Chat({ signed, path }: { signed: boolean; path: string }) {
+  const [open, setOpen] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [sending, setSending] = useState(false);
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [error, setError] = useState('');
+  const [offline, setOffline] = useState(false);
+  const input = useRef<HTMLTextAreaElement>(null);
+  const history = useRef<HTMLDivElement>(null);
+  const launcher = useRef<HTMLButtonElement>(null);
+  const revision = useRef(0);
+  const last = messages.at(-1)?.id;
+  const login =
+    '/cliente/login?redirect=' +
+    encodeURIComponent(path === '/agendamento' ? path : messagesPath);
+  useEffect(() => {
+    if (!signed) return;
+    let active = true,
+      busy = false;
+    async function sync() {
+      if (document.hidden || busy) return;
+      busy = true;
+      const request = revision.current;
+      try {
+        const data = await getCustomerConversation();
+        if (!active || request !== revision.current) return;
+        setOffline(false);
+        setUnread(data.unreadCount);
+        if (open) {
+          setMessages(data.messages.slice(-30));
+          if (data.unreadCount && !document.hidden) {
+            await markCustomerMessagesAsRead();
+            if (active) setUnread(0);
+          }
+        }
+      } catch {
+        if (active) setOffline(true);
+      } finally {
+        busy = false;
+      }
+    }
+    sync();
+    const poll = setInterval(sync, open ? 10000 : 60000);
+    document.addEventListener('visibilitychange', sync);
+    return () => {
+      active = false;
+      clearInterval(poll);
+      document.removeEventListener('visibilitychange', sync);
+    };
+  }, [open, signed]);
+  useEffect(() => {
+    if (open) input.current?.focus({ preventScroll: true });
+  }, [open]);
+  useEffect(() => {
+    const el = history.current;
+    if (open && el) el.scrollTop = el.scrollHeight;
+  }, [last, open]);
+  function close() {
+    setOpen(false);
+    launcher.current?.focus({ preventScroll: true });
+  }
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    const text = draft.trim();
+    if (!text || sending) return;
+    if (!signed) {
+      window.open(
+        'https://wa.me/351922296253?text=' + encodeURIComponent(text),
+        '_blank',
+        'noopener,noreferrer',
+      );
+      return;
+    }
+    setSending(true);
+    setError('');
+    try {
+      const sent = await sendCustomerMessage(text);
+      revision.current++;
+      setMessages((prev) =>
+        prev.some((m) => m.id === sent.id) ? prev : [...prev.slice(-29), sent],
+      );
+      setDraft('');
+      setOffline(false);
+    } catch {
+      setError(
+        'Não foi possível enviar. A sua mensagem ficou aqui para tentar de novo.',
+      );
+    } finally {
+      setSending(false);
+      input.current?.focus({ preventScroll: true });
+    }
+  }
   return (
-    <div className="fixed bottom-5 right-4 z-[100] flex flex-col items-end gap-3 sm:bottom-6 sm:right-6">
-      {open ? (
-        <div className="w-[calc(100vw-2rem)] max-w-sm rounded-[28px] border border-[#E8DDD1] bg-white p-5 text-[#7A624D] shadow-xl">
-          <div className="mb-4 flex items-start justify-between gap-4">
+    <div
+      className="messenger"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+    >
+      {open && (
+        <section
+          className="flyout"
+          role="dialog"
+          aria-label="Falar com a Roseli"
+        >
+          <header>
+            <Image src="/roseli.jpg" width={44} height={44} alt="" />
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-[#A98C72]">
-                Atendimento
-              </p>
-              <h2 className="mt-2 text-xl font-semibold">
-                Tem alguma dúvida sobre seu atendimento?
-              </h2>
+              <strong>Roseli</strong>
+              <span>Sublime Pés</span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setOpen(false)}
-              className="rounded-full bg-[#F8F5F1] px-3 py-1 text-sm text-[#7A624D] ring-1 ring-[#E8DDD1]"
-            >
-              Fechar
+            {signed && (
+              <Link
+                href={messagesPath}
+                aria-label="Abrir conversa completa"
+                title="Abrir conversa completa"
+              >
+                <ArrowUpRight />
+              </Link>
+            )}
+            <button aria-label="Fechar conversa" onClick={close}>
+              <X />
             </button>
+          </header>
+          <div className="history" ref={history} role="log" aria-live="polite">
+            {!signed ? (
+              <p>
+                Escreva a sua dúvida e continue no WhatsApp. Para conversar aqui
+                e guardar o histórico,{' '}
+                <Link href={login}>entre na sua conta</Link>.
+              </p>
+            ) : messages.length ? (
+              messages.map((m) => (
+                <div
+                  key={m.id}
+                  className={m.senderType === 'CUSTOMER' ? 'mine' : 'theirs'}
+                >
+                  {m.content}
+                  <time dateTime={m.createdAt}>
+                    {new Date(m.createdAt).toLocaleString('pt-PT', {
+                      day: '2-digit',
+                      month: '2-digit',
+                      hour: '2-digit',
+                      minute: '2-digit',
+                    })}
+                  </time>
+                </div>
+              ))
+            ) : (
+              <p>
+                Tem dúvidas sobre um serviço ou horário? Deixe uma mensagem para
+                a Roseli.
+              </p>
+            )}
           </div>
-
-          <p className="text-sm leading-6 text-[#8B735C]">
-            Estamos por aqui para ajudar.
-          </p>
-
-          <button
-            type="button"
-            onClick={() => router.push(messagesPath)}
-            className="mt-5 w-full rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
-          >
-            Enviar mensagem
-          </button>
-        </div>
-      ) : null}
-
+          {signed && offline && (
+            <p role="alert">
+              Não foi possível atualizar a conversa.{' '}
+              <Link href={login}>Voltar a entrar</Link>
+            </p>
+          )}
+          {error && <p role="alert">{error}</p>}
+          <form onSubmit={submit}>
+            <textarea
+              ref={input}
+              aria-label="Mensagem para Roseli"
+              placeholder="Escreva uma mensagem…"
+              rows={2}
+              maxLength={2000}
+              readOnly={sending}
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (
+                  signed &&
+                  e.key === 'Enter' &&
+                  !e.shiftKey &&
+                  !e.nativeEvent.isComposing
+                ) {
+                  e.preventDefault();
+                  e.currentTarget.form?.requestSubmit();
+                }
+              }}
+            />
+            <button
+              type="submit"
+              disabled={!draft.trim() || sending}
+              aria-label={signed ? 'Enviar mensagem' : 'Continuar no WhatsApp'}
+            >
+              {signed ? (
+                <Send size={19} />
+              ) : (
+                <>
+                  WhatsApp <ArrowUpRight size={16} />
+                </>
+              )}
+            </button>
+          </form>
+          {signed && (
+            <Link className="fullChat" href={messagesPath}>
+              Ver todas as mensagens
+            </Link>
+          )}
+        </section>
+      )}
       <button
-        type="button"
-        onClick={() => setOpen((current) => !current)}
-        className="chatIcon relative"
+        className="chatIcon"
+        ref={launcher}
+        aria-label={open ? 'Minimizar conversa' : 'Falar com a Roseli'}
         aria-expanded={open}
-        aria-label={open ? 'Fechar atendimento' : 'Abrir atendimento online'}
+        onClick={() => (open ? close() : setOpen(true))}
       >
         {open ? <X /> : <MessageCircle />}
-
-        {unreadCount > 0 ? (
-          <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#B8897F] px-2 text-xs font-semibold text-white ring-2 ring-white">
-            {unreadCount > 9 ? '9+' : unreadCount}
-          </span>
-        ) : null}
+        {!open && unread > 0 && <b>{unread}</b>}
       </button>
     </div>
   );

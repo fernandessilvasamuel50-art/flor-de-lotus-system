@@ -1,5 +1,6 @@
 'use client';
 
+import { Sprout } from '@/components/sprout';
 import { API_URL } from '@/services/api';
 import {
   ArrowRight,
@@ -51,6 +52,7 @@ export default function AgendamentoPage() {
   const [website, setWebsite] = useState('');
 
   // ESTADO PARA PREVIEW DE IMAGEM DA GALERIA
+  const [reviewed, setReviewed] = useState(false);
   const [step, setStep] = useState(0);
   const [retry, setRetry] = useState(0);
   const [today, setToday] = useState('');
@@ -211,7 +213,14 @@ export default function AgendamentoPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (step !== 2 || submitting) return;
+    if (
+      step !== 2 ||
+      submitting ||
+      !reviewed ||
+      !(e.nativeEvent instanceof SubmitEvent) ||
+      e.nativeEvent.submitter?.id !== 'confirm-booking'
+    )
+      return;
     const now = new Date();
     const day = new Intl.DateTimeFormat('sv-SE', {
       timeZone: 'Europe/Lisbon',
@@ -253,8 +262,8 @@ export default function AgendamentoPage() {
       return;
     }
 
-    if (!finalCustomerPhone) {
-      setErrorMessage('Informe o telefone do cliente.');
+    if (!/^\+?\d{7,15}$/.test(finalCustomerPhone.replace(/[\s().-]/g, ''))) {
+      setErrorMessage('Confira o telefone. Indique entre 7 e 15 algarismos.');
       return;
     }
 
@@ -353,6 +362,7 @@ export default function AgendamentoPage() {
 
   const labels = ['Serviços', 'Data e hora', 'Dados'];
   function go(n: number) {
+    setReviewed(false);
     setStep(n);
     setErrorMessage('');
     window.scrollTo(0, 0);
@@ -388,6 +398,7 @@ export default function AgendamentoPage() {
   return (
     <main className="wrap book">
       <div className="steps">
+        <Sprout />
         {labels.map((title, i) => (
           <button
             type="button"
@@ -405,9 +416,11 @@ export default function AgendamentoPage() {
         <div>
           <h1>
             {
-              ['Escolha os serviços', 'Escolha o horário', 'Os seus dados'][
-                step
-              ]
+              [
+                'Escolha os serviços',
+                'Escolha o horário',
+                'Confirme os seus dados',
+              ][step]
             }
           </h1>
           {step === 0 && (
@@ -532,14 +545,25 @@ export default function AgendamentoPage() {
                   <input
                     type="checkbox"
                     checked={scheduleForAnotherPerson}
-                    onChange={(e) => toggleGuestBooking(e.target.checked)}
+                    onChange={(e) => {
+                      setReviewed(false);
+                      toggleGuestBooking(e.target.checked);
+                    }}
                   />{' '}
                   Agendar para outra pessoa
                 </label>
               ) : (
                 <p>Vamos usar estes dados para confirmar o seu pedido.</p>
               )}
-              <form id="booking" onSubmit={handleSubmit}>
+              <form
+                id="booking"
+                onSubmit={handleSubmit}
+                onChange={() => setReviewed(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && e.target instanceof HTMLInputElement)
+                    e.preventDefault();
+                }}
+              >
                 <input
                   type="text"
                   aria-hidden="true"
@@ -567,10 +591,13 @@ export default function AgendamentoPage() {
                     type="tel"
                     required
                     autoComplete="tel"
-                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
+                    maxLength={24}
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                   />
+                  {loggedCustomer && !scheduleForAnotherPerson && (
+                    <small>O número indicado vale só para esta marcação.</small>
+                  )}
                 </label>
                 <label className="field">
                   E-mail
@@ -650,17 +677,30 @@ export default function AgendamentoPage() {
             </p>
           )}
           {step === 2 ? (
-            <button
-              type="submit"
-              form="booking"
-              className="cta"
-              disabled={submitting}
-            >
-              {submitting ? 'A enviar…' : 'Enviar pedido'}
-              <ArrowRight size={18} />
-            </button>
+            <div key="confirmation">
+              <label className="review">
+                <input
+                  type="checkbox"
+                  disabled={submitting}
+                  checked={reviewed}
+                  onChange={(e) => setReviewed(e.target.checked)}
+                />
+                Confirmo os dados e o horário escolhidos.
+              </label>
+              <button
+                id="confirm-booking"
+                type="submit"
+                form="booking"
+                className="cta"
+                disabled={submitting || !reviewed}
+              >
+                {submitting ? 'A enviar…' : 'Confirmar e enviar pedido'}
+                <ArrowRight size={18} />
+              </button>
+            </div>
           ) : (
             <button
+              key={step}
               type="button"
               className="cta"
               disabled={

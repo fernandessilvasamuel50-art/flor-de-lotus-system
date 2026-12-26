@@ -72,11 +72,17 @@ const booking = {
   date,
   startTime,
   customerName: 'Teste',
-  customerPhone: phone,
+  customerPhone: '69988888888',
   customerEmail: email,
   serviceIds: [service.id],
   imageUrl: process.env.FRONTEND_URL + '/api' + image.url,
 };
-await call('/appointments', booking, customer.accessToken, 201);
+const created = await call('/appointments', booking, customer.accessToken, 201);
+const saved = await prisma.appointment.findUniqueOrThrow({
+  where: { id: created.id },
+  include: { customer: true },
+});
+assert.equal(saved.contactPhone, booking.customerPhone);
+assert.equal(saved.customer.phone, phone);
 await call('/appointments', booking, customer.accessToken, 400);
 await prisma.$disconnect();

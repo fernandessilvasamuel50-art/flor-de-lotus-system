@@ -1,4 +1,5 @@
 'use client';
+import { Sprout } from '@/components/sprout';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -21,14 +22,16 @@ export default function Sobre() {
             Conheça <em>a Roseli.</em>
           </h1>
           <p>
-            É a Roseli quem a recebe em Montechoro, Albufeira. Na Sublime Pés,
-            trata de unhas e calosidades e faz também reflexologia, spa dos pés,
-            manicure e pedicure.
+            Um incómodo ao caminhar, uma unha que voltou a encravar ou a vontade
+            de ter um momento só para si. Há muitas razões para visitar a
+            Sublime Pés, em Montechoro. É a Roseli quem a recebe e ouve o que a
+            trouxe até aqui.
           </p>
           <p>
-            Se sentir dor ou tiver dúvidas sobre o tratamento, conte à Roseli o
-            que se passa antes de marcar. O valor da consulta de podologia
-            depende da avaliação.
+            Além da podologia, a Roseli faz reflexologia, spa dos pés, manicure
+            e pedicure. Se não sabe qual serviço escolher, envie-lhe uma
+            mensagem e conte o que sente. Na podologia, o preço é definido após
+            a avaliação.
           </p>
           <div className="actions">
             <Link className="cta" href="/agendamento">
@@ -39,16 +42,21 @@ export default function Sobre() {
             </a>
           </div>
         </div>
-        <Image
-          src="/roseli.jpg"
-          width={775}
-          height={1087}
-          priority
-          alt="Roseli na Sublime Pés"
-        />
+        <div className="aboutLogo">
+          <Image
+            src="/logo.png"
+            width={512}
+            height={512}
+            priority
+            alt="Sublime Pés"
+          />
+          <Sprout />
+        </div>
       </section>
       <section className="gallery">
-        <h2>Formação e resultados</h2>
+        <h2>
+          Formação e resultados <Sprout />
+        </h2>
         {albums.map(([name, slug, n]) => (
           <details key={slug}>
             <summary>{name}</summary>

@@ -15,6 +15,7 @@ import { ConfirmModal } from '@/components/confirm-modal';
 import { UiToast } from '@/components/ui-toast';
 
 type Appointment = {
+  contactPhone?: string | null;
   id: string;
   appointmentDate: string;
   startTime: string;
@@ -563,7 +564,7 @@ export default function SolicitacoesPage() {
                     <div className="space-y-2 text-sm text-[#8B735C]">
                       <p>
                         <strong>Telefone:</strong>{' '}
-                        {appointment.customer?.phone ?? 'Não informado'}
+                        {appointment.contactPhone ?? appointment.customer?.phone ?? 'Não informado'}
                       </p>
                       <p>
                         <strong>Email:</strong>{' '}
@@ -753,7 +754,7 @@ export default function SolicitacoesPage() {
 
                   <p>
                     <strong>Telefone:</strong>{' '}
-                    {analysisAppointment.customer?.phone ?? 'Não informado'}
+                    {analysisAppointment.contactPhone ?? analysisAppointment.customer?.phone ?? 'Não informado'}
                   </p>
 
                   <p>
