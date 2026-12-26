@@ -190,7 +190,7 @@ export default function SolicitacoesPage() {
   async function handleConfirm(id: string) {
     openConfirmModal(
       'Confirmar pedido',
-      'Deseja realmente confirmar este pedido de agendamento?',
+      'Confirmar este pedido de marcação?',
       async () => {
         try {
           setModalLoading(true);
@@ -209,17 +209,17 @@ export default function SolicitacoesPage() {
 
   async function handleCancel(id: string) {
     openConfirmModal(
-      'Cancelar agendamento',
-      'Deseja realmente cancelar este agendamento?',
+      'Cancelar marcação',
+      'Confirma o cancelamento desta marcação?',
       async () => {
         try {
           setModalLoading(true);
           await cancelAppointment(id);
           setModalOpen(false);
-          showToast('Agendamento cancelado com sucesso.', 'success');
+          showToast('Marcação cancelada.', 'success');
           await loadData();
         } catch {
-          showToast('Erro ao cancelar agendamento.', 'error');
+          showToast('Não foi possível cancelar a marcação.', 'error');
         } finally {
           setModalLoading(false);
         }
@@ -230,13 +230,13 @@ export default function SolicitacoesPage() {
   async function handleNoShow(id: string) {
     openConfirmModal(
       'Marcar não comparecimento',
-      'Deseja marcar este agendamento como não compareceu?',
+      'Confirma que o cliente faltou à consulta?',
       async () => {
         try {
           setModalLoading(true);
           await markNoShow(id);
           setModalOpen(false);
-          showToast('Agendamento marcado como não compareceu.', 'success');
+          showToast('Falta registada.', 'success');
           await loadData();
         } catch {
           showToast('Erro ao marcar não comparecimento.', 'error');
@@ -249,17 +249,23 @@ export default function SolicitacoesPage() {
 
   async function handleDelete(id: string) {
     openConfirmModal(
-      'Eliminar agendamento',
-      'Deseja realmente excluir este agendamento? Essa ação não poderá ser desfeita.',
+      'Eliminar marcação',
+      'Eliminar esta marcação? Esta ação é irreversível.',
       async () => {
         try {
           setModalLoading(true);
           await deleteAppointment(id);
           setModalOpen(false);
-          showToast('Agendamento excluído com sucesso.', 'success');
+          showToast('Marcação eliminada.', 'success');
           await loadData();
-        } catch {
-          showToast('Erro ao excluir agendamento.', 'error');
+        } catch (err) {
+          setModalOpen(false);
+          showToast(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível alterar a marcação.',
+            'error',
+          );
         } finally {
           setModalLoading(false);
         }
@@ -274,8 +280,8 @@ export default function SolicitacoesPage() {
     }
 
     openConfirmModal(
-      'Guardar reagendamento',
-      `Deseja reagendar este atendimento para ${newDate} às ${newTime}?`,
+      'Guardar nova data',
+      `Deseja reagendar este atendimento para ${formatDate(newDate)} às ${newTime}?`,
       async () => {
         try {
           setModalLoading(true);
@@ -284,10 +290,16 @@ export default function SolicitacoesPage() {
           setRescheduleId(null);
           setNewDate('');
           setNewTime('');
-          showToast('Agendamento reagendado com sucesso.', 'success');
+          showToast('Marcação reagendada.', 'success');
           await loadData();
-        } catch {
-          showToast('Erro ao reagendar agendamento.', 'error');
+        } catch (err) {
+          setModalOpen(false);
+          showToast(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível alterar a marcação.',
+            'error',
+          );
         } finally {
           setModalLoading(false);
         }
@@ -319,7 +331,7 @@ export default function SolicitacoesPage() {
       showToast('Análise salva com sucesso.', 'success');
       await loadData();
     } catch {
-      showToast('Erro ao salvar análise.', 'error');
+      showToast('Não foi possível guardar a avaliação.', 'error');
     } finally {
       setModalLoading(false);
     }
@@ -599,7 +611,7 @@ export default function SolicitacoesPage() {
                       onClick={() => handleReschedule(appointment.id)}
                       className="rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
                     >
-                      Guardar reagendamento
+                      Guardar nova data
                     </button>
                   </div>
                 ) : null}

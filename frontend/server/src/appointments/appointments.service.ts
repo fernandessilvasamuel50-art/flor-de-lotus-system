@@ -17,6 +17,10 @@ export class AppointmentsService {
   async findAll() {
     return this.prisma.appointment.findMany({
       include: {
+        returns: {
+          where: { status: { in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'] } },
+          select: { appointmentDate: true, startTime: true },
+        },
         customer: {
           select: { id: true, name: true, email: true, phone: true },
         },
@@ -441,6 +445,15 @@ export class AppointmentsService {
   }
 
   async deleteAppointment(id: string) {
+    if (
+      await this.prisma.appointment.findFirst({
+        where: { originalId: id },
+        select: { id: true },
+      })
+    )
+      throw new BadRequestException(
+        'Esta consulta tem retornos associados e deve ser mantida no histórico.',
+      );
     return this.prisma.appointment.delete({
       where: { id },
     });
@@ -611,84 +624,46 @@ export class AppointmentsService {
     const startOfToday = new Date(clinicDate(now));
     const endOfToday = new Date(startOfToday.getTime() + 86399999);
 
-    const pendingAppointments = await this.prisma.appointment.findMany({
-      where: {
-        status: 'PENDING',
-      },
-      include: {
-        customer: {
-          select: { id: true, name: true, email: true, phone: true },
+    const [pending, today] = await Promise.all([
+      this.prisma.appointment.count({ where: { status: 'PENDING' } }),
+      this.prisma.appointment.findMany({
+        where: {
+          appointmentDate: { gte: startOfToday, lte: endOfToday },
+          status: { in: ['CONFIRMED', 'RESCHEDULED'] },
         },
-        services: {
-          include: {
-            service: true,
-          },
-        },
-      },
-      orderBy: {
-        createdAt: 'asc',
-      },
-    });
-
-    const todayAppointments = await this.prisma.appointment.findMany({
-      where: {
-        appointmentDate: {
-          gte: startOfToday,
-          lte: endOfToday,
-        },
-        status: {
-          in: ['CONFIRMED', 'RESCHEDULED'],
-        },
-      },
-      include: {
-        customer: {
-          select: { id: true, name: true, email: true, phone: true },
-        },
-        services: {
-          include: {
-            service: true,
-          },
-        },
-      },
-      orderBy: {
-        startTime: 'asc',
-      },
-    });
-
-    const overdueAppointments = todayAppointments.filter((appointment) => {
-      return appointment.endTime < clinicTime(now);
-    });
-
-    const notifications: Array<{
-      type: string;
-      title: string;
-      description: string;
-    }> = [];
-
-    if (pendingAppointments.length > 0) {
-      notifications.push({
+        select: { endTime: true },
+      }),
+    ]);
+    const clock = clinicTime(now);
+    const overdue = today.filter((a) => a.endTime <= clock).length;
+    const notices: { type: string; title: string; description: string }[] = [];
+    if (pending)
+      notices.push({
         type: 'pending',
-        title: 'Solicitações pendentes',
-        description: `Você tem ${pendingAppointments.length} solicitação(ões) aguardando confirmação.`,
+        title: 'Pedidos pendentes',
+        description:
+          pending === 1
+            ? 'Há um pedido por confirmar.'
+            : `Há ${pending} pedidos por confirmar.`,
       });
-    }
-
-    if (todayAppointments.length > 0) {
-      notifications.push({
+    if (today.length)
+      notices.push({
         type: 'today',
-        title: 'Atendimentos agendados para hoje',
-        description: `Hoje há ${todayAppointments.length} atendimento(s) confirmado(s) ou reagendado(s).`,
+        title: 'Agenda de hoje',
+        description:
+          today.length === 1
+            ? 'Uma marcação confirmada ou reagendada.'
+            : `${today.length} marcações confirmadas ou reagendadas.`,
       });
-    }
-
-    if (overdueAppointments.length > 0) {
-      notifications.push({
+    if (overdue)
+      notices.push({
         type: 'overdue',
         title: 'Consultas por concluir',
-        description: `${overdueAppointments.length} atendimento(s) de hoje já passaram do horário e ainda não foram concluídos.`,
+        description:
+          overdue === 1
+            ? 'O horário de uma consulta já terminou.'
+            : `O horário de ${overdue} consultas já terminou.`,
       });
-    }
-
-    return notifications;
+    return notices;
   }
 }

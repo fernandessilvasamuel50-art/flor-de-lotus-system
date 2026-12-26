@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 
 import { useEffect, useState } from 'react';
+import { lisbonDay, civilLabel } from '@/services/clinic-date';
 import { API_URL } from '@/services/api';
 
 type DashboardStats = ReturnType<
@@ -44,89 +45,50 @@ export default function AdminDashboardPage() {
   const [errorMessage, setErrorMessage] = useState('');
 
   const [filter, change] = useState('');
-  async function loadStats() {
-    const token = localStorage.getItem('admin_token');
-    const res = await fetch(
-      `${API_URL}/appointments/dashboard/stats?date=${filter || new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Lisbon' }).format(new Date())}`,
-      {
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${token}`,
+  useEffect(() => {
+    const controller = new AbortController();
+    const { signal } = controller;
+    async function get(path: string) {
+      const response = await fetch(
+        API_URL + '/appointments/dashboard/' + path,
+        {
+          cache: 'no-store',
+          signal,
+          headers: {
+            Authorization: 'Bearer ' + localStorage.getItem('admin_token'),
+          },
         },
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error('Erro ao buscar métricas.');
+      );
+      if (!response.ok)
+        throw new Error('Não foi possível carregar os indicadores.');
+      return response.json();
     }
-
-    return res.json();
-  }
-
-  async function loadTodaySchedule() {
-    const token = localStorage.getItem('admin_token');
-    const res = await fetch(
-      `${API_URL}/appointments/dashboard/today-schedule`,
-      {
-        cache: 'no-store',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      },
-    );
-
-    if (!res.ok) {
-      throw new Error('Erro ao buscar agenda do dia.');
-    }
-
-    return res.json();
-  }
-
-  async function loadNotifications() {
-    const token = localStorage.getItem('admin_token');
-    const res = await fetch(`${API_URL}/appointments/dashboard/notifications`, {
-      cache: 'no-store',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      throw new Error('Erro ao buscar notificações.');
-    }
-
-    return res.json();
-  }
-
-  async function loadData() {
-    try {
+    const frame = requestAnimationFrame(async () => {
       setLoading(true);
       setErrorMessage('');
-
-      const [statsData, todayScheduleData, notificationsData] =
-        await Promise.all([
-          loadStats(),
-          loadTodaySchedule(),
-          loadNotifications(),
+      try {
+        const [data, today, alerts] = await Promise.all([
+          get('stats?date=' + (filter || lisbonDay())),
+          get('today-schedule'),
+          get('notifications'),
         ]);
-
-      setStats(statsData);
-      setTodaySchedule(todayScheduleData);
-      setNotifications(notificationsData);
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : 'Erro ao carregar dashboard.';
-      setErrorMessage(message);
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => {
-      void loadData();
+        if (signal.aborted) return;
+        setStats(data);
+        setTodaySchedule(today);
+        setNotifications(alerts);
+      } catch {
+        if (!signal.aborted)
+          setErrorMessage(
+            'Não foi possível carregar o painel. Tente novamente.',
+          );
+      } finally {
+        if (!signal.aborted) setLoading(false);
+      }
     });
-    return () => cancelAnimationFrame(initialLoad);
+    return () => {
+      controller.abort();
+      cancelAnimationFrame(frame);
+    };
   }, [filter]);
 
   const todayAppointments = todaySchedule.filter(
@@ -162,9 +124,13 @@ export default function AdminDashboardPage() {
         </div>
       ) : null}
 
-      {loading ? (
+      {errorMessage ? (
+        <button className="underline" onClick={() => window.location.reload()}>
+          Tentar novamente
+        </button>
+      ) : loading ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
-          A carregar dashboard...
+          A carregar o painel…
         </div>
       ) : (
         <div className="grid gap-6 2xl:grid-cols-[1.9fr_0.8fr]">
@@ -180,6 +146,9 @@ export default function AdminDashboardPage() {
               </label>
               {stats && (
                 <>
+                  <button className="ml-3 underline" onClick={() => change('')}>
+                    Hoje
+                  </button>
                   <h2>Marcações</h2>
                   <dl>
                     {Object.entries({
@@ -206,6 +175,24 @@ export default function AdminDashboardPage() {
                     novos tiveram a primeira consulta concluída neste mês. A
                     semana começa à segunda-feira.
                   </p>
+                  {stats.unique > 0 && (
+                    <figure className="clients">
+                      <figcaption>
+                        Clientes no mês · {stats.unique - stats.repeat} novos e{' '}
+                        {stats.repeat} recorrentes
+                      </figcaption>
+                      <div aria-hidden>
+                        <span
+                          style={{
+                            width:
+                              (100 * (stats.unique - stats.repeat)) /
+                                stats.unique +
+                              '%',
+                          }}
+                        />
+                      </div>
+                    </figure>
+                  )}
                   <h2>Faturação registada</h2>
                   <p>
                     Valores cobrados em consultas concluídas. O sistema não
@@ -249,10 +236,17 @@ export default function AdminDashboardPage() {
                       {!list.length && <p>Sem consultas concluídas.</p>}
                       {list.map((g) => (
                         <div key={g.name} className="bar">
-                          <span>{g.name}</span>
                           <span>
-                            {g.count} consultas ·{' '}
-                            {g.priced ? formatCurrency(g.value) : 'sem valor'}
+                            {i
+                              ? g.name
+                              : civilLabel(g.name + '-01', {
+                                  month: 'long',
+                                  year: 'numeric',
+                                })}
+                          </span>
+                          <span>
+                            {g.count} {g.count === 1 ? 'consulta' : 'consultas'}{' '}
+                            · {g.priced ? formatCurrency(g.value) : 'sem valor'}
                           </span>
                           <i
                             style={{
@@ -277,7 +271,12 @@ export default function AdminDashboardPage() {
                   ))}
                   <h2>Próximas marcações confirmadas</h2>
                   <Link href="/admin/agenda">
-                    {stats.upcoming.join(' / ') || 'Ver agenda'}
+                    {stats.upcoming
+                      .map(
+                        (value) =>
+                          civilLabel(value.slice(0, 10)) + value.slice(10),
+                      )
+                      .join(' / ') || 'Ver agenda'}
                   </Link>
                 </>
               )}

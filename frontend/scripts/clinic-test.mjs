@@ -1,3 +1,4 @@
+import { MailService } from '../server/dist/src/mail/mail.service.js';
 import { CustomerAuthService } from '../server/dist/src/customer-auth/customer-auth.service.js';
 import assert from 'node:assert/strict';
 import { PrismaClient } from '@prisma/client';
@@ -18,9 +19,23 @@ async function run() {
   const { id: customerId } = await db.customer.create({
     data: { name: 'Exemplo local', phone: '000000000' },
   });
+  // Intercept the provider boundary so this test never contacts an inbox.
+  process.env.BREVO_API_KEY = 'local-only';
+  process.env.MAIL_FROM = 'test@example.invalid';
+  process.env.FRONTEND_URL = 'https://example.invalid';
+  process.env.ADMIN_NOTIFICATION_EMAIL = 'admin@example.invalid';
+  const realFetch = globalThis.fetch;
+  const captured = [];
+  globalThis.fetch = async (url, init) => {
+    assert.equal(url, 'https://api.brevo.com/v3/smtp/email');
+    captured.push(JSON.parse(init.body));
+    return new Response('{}', { status: 201 });
+  };
+  const mailer = new MailService();
   let emails = 0;
   const mail = {
     sendNewMessageToAdmin: async () => {
+      await mailer.sendNewMessageToAdmin();
       emails++;
     },
   };
@@ -33,9 +48,29 @@ async function run() {
   assert.equal(emails, 1);
   await new MessagesService(db, mail).sendCustomerMessage(customerId, 'Teste');
   assert.equal(emails, 1);
+  await service.markAdminConversationAsRead(
+    messages[0].conversationId,
+    messages.map((m) => m.id),
+  );
+  assert.equal(
+    (await service.getAdminConversation(messages[0].conversationId))
+      .unreadCount,
+    1,
+  );
   await service.markAdminConversationAsRead(messages[0].conversationId);
   await service.sendCustomerMessage(customerId, 'Teste');
+  globalThis.fetch = realFetch;
   assert.equal(emails, 2);
+  assert.equal(captured.length, 2);
+  for (const msg of captured) {
+    assert.equal(msg.to[0].email, 'admin@example.invalid');
+    assert.ok(
+      msg.htmlContent.includes(
+        'href="https://example.invalid/admin/mensagens"',
+      ),
+    );
+    assert.doesNotMatch(msg.htmlContent, /Teste local|Exemplo local|000000000/);
+  }
   console.log('Lisbon DST, 70 simultaneous messages, restart and read OK');
   const visits = new AppointmentsService(db, mail);
   const pod = await db.service.findFirstOrThrow({
@@ -116,6 +151,11 @@ async function run() {
     /mesmo cliente/,
   );
   await assert.rejects(visits.reschedule(id, data.date, '22:00'), /horário/);
+  assert.equal(
+    (await visits.findAll()).find((v) => v.id === row.id).returns.length,
+    1,
+  );
+  await assert.rejects(visits.deleteAppointment(row.id), /histórico/);
   await visits.reschedule(id, data.date, '13:00');
   await visits.cancel(id);
   console.log('Revenue, duplicate prevention, rescheduling, cancellation OK');

@@ -79,7 +79,14 @@ export default function AdminMensagensPage() {
   const [totalUnread, setTotalUnread] = useState(0);
   const [loadingList, setLoadingList] = useState(true);
   const [loadingConversation, setLoadingConversation] = useState(false);
-  const [content, setContent] = useState('');
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const content = selectedConversationId
+    ? (drafts[selectedConversationId] ?? '')
+    : '';
+  function setContent(text: string) {
+    if (selectedConversationId)
+      setDrafts((current) => ({ ...current, [selectedConversationId]: text }));
+  }
   const [sending, setSending] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [toastOpen, setToastOpen] = useState(false);
@@ -183,7 +190,13 @@ export default function AdminMensagensPage() {
   async function handleSubmit() {
     const normalizedContent = content.trim();
 
-    if (!normalizedContent || sending || !selectedConversationId) return;
+    if (
+      !normalizedContent ||
+      sending ||
+      !selectedConversationId ||
+      conversation?.id !== selectedConversationId
+    )
+      return;
 
     if (normalizedContent.length > MAX_MESSAGE_LENGTH) {
       setErrorMessage(
@@ -200,7 +213,8 @@ export default function AdminMensagensPage() {
         normalizedContent,
       );
       setConversation((current) =>
-        current
+        current?.id === selectedConversationId &&
+        !current.messages.some((m) => m.id === message.id)
           ? {
               ...current,
               messages: [...current.messages, message],
@@ -279,6 +293,7 @@ export default function AdminMensagensPage() {
                       key={item.id}
                       type="button"
                       onClick={() => {
+                        if (selected) return;
                         setConversation(null);
                         opened.current = item.id;
                         setSelectedConversationId(item.id);
@@ -408,6 +423,7 @@ export default function AdminMensagensPage() {
 
               <div className="border-t border-[#E8DDD1] bg-white p-4 sm:p-6">
                 <textarea
+                  readOnly={sending}
                   value={content}
                   onChange={(event) => setContent(event.target.value)}
                   onKeyDown={(event) => {

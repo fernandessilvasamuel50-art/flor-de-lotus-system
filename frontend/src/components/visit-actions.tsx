@@ -2,7 +2,7 @@
 import { useRef, useState } from 'react';
 import { saveVisit } from '@/services/admin-appointments';
 import { getAvailability } from '@/services/appointments';
-import { lisbonDay } from '@/services/clinic-date';
+import { lisbonDay, civilLabel } from '@/services/clinic-date';
 
 type Visit = {
   id: string;
@@ -10,6 +10,7 @@ type Visit = {
   customer?: { id?: string; name?: string };
   services?: { service?: { id?: string; name?: string; active?: boolean } }[];
   finalPrice?: number | null;
+  returns?: { appointmentDate: string; startTime: string }[];
   originalId?: string | null;
   internalNote?: string | null;
 };
@@ -26,6 +27,7 @@ export function VisitActions({
   const [busy, setBusy] = useState(false);
   const [slots, setSlots] = useState<string[] | null>([]);
   const request = useRef(0);
+  const scheduled = v.returns?.[0];
   const completed = v.status === 'COMPLETED';
   const services = v.services?.map((i) => i.service) ?? [];
   const ids = services
@@ -70,7 +72,13 @@ export function VisitActions({
           {completed ? 'Corrigir valor' : 'Concluir atendimento'}
         </button>
       )}
-      {completed && ids.length > 0 && (
+      {scheduled && (
+        <p>
+          Retorno marcado para {civilLabel(scheduled.appointmentDate)} às{' '}
+          {scheduled.startTime}
+        </p>
+      )}
+      {completed && !scheduled && ids.length > 0 && (
         <button onClick={() => open(true)}>Marcar retorno</button>
       )}
       <dialog

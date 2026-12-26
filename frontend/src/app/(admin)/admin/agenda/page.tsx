@@ -110,14 +110,16 @@ export default function AdminAgendaPage() {
       });
 
       if (!res.ok) {
-        throw new Error('Erro ao buscar agendamentos.');
+        throw new Error('Não foi possível carregar as marcações.');
       }
 
       const data = await res.json();
       setAppointments(data);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Erro ao buscar agendamentos.';
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar as marcações.';
       setErrorMessage(message);
     } finally {
       setLoading(false);
@@ -135,7 +137,7 @@ export default function AdminAgendaPage() {
   async function handleNoShow(id: string) {
     openConfirmModal(
       'Marcar não comparecimento',
-      'Deseja marcar este agendamento como não compareceu?',
+      'Confirma que o cliente faltou à consulta?',
       async () => {
         try {
           setModalLoading(true);
@@ -143,7 +145,7 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento marcado como não compareceu.', 'success');
+          showToast('Falta registada.', 'success');
           await loadAppointments();
         } catch {
           showToast('Erro ao marcar não comparecimento.', 'error');
@@ -156,8 +158,8 @@ export default function AdminAgendaPage() {
 
   async function handleCancel(id: string) {
     openConfirmModal(
-      'Cancelar agendamento',
-      'Deseja realmente cancelar este agendamento?',
+      'Cancelar marcação',
+      'Confirma o cancelamento desta marcação?',
       async () => {
         try {
           setModalLoading(true);
@@ -165,10 +167,10 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento cancelado com sucesso.', 'success');
+          showToast('Marcação cancelada.', 'success');
           await loadAppointments();
         } catch {
-          showToast('Erro ao cancelar agendamento.', 'error');
+          showToast('Não foi possível cancelar a marcação.', 'error');
         } finally {
           setModalLoading(false);
         }
@@ -178,8 +180,8 @@ export default function AdminAgendaPage() {
 
   async function handleDelete(id: string) {
     openConfirmModal(
-      'Eliminar agendamento',
-      'Deseja realmente excluir este agendamento? Essa ação não poderá ser desfeita.',
+      'Eliminar marcação',
+      'Eliminar esta marcação? Esta ação é irreversível.',
       async () => {
         try {
           setModalLoading(true);
@@ -187,10 +189,16 @@ export default function AdminAgendaPage() {
           setModalOpen(false);
           setDetailOpen(false);
           setSelectedAppointment(null);
-          showToast('Agendamento excluído com sucesso.', 'success');
+          showToast('Marcação eliminada.', 'success');
           await loadAppointments();
-        } catch {
-          showToast('Erro ao excluir agendamento.', 'error');
+        } catch (err) {
+          setModalOpen(false);
+          showToast(
+            err instanceof Error
+              ? err.message
+              : 'Não foi possível alterar a marcação.',
+            'error',
+          );
         } finally {
           setModalLoading(false);
         }

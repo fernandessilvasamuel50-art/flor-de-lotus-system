@@ -106,7 +106,7 @@ export default function AdminLayout({
   const pages = [
     ['dashboard', 'Visão geral', LayoutDashboard],
     ['agenda', 'Agenda', CalendarDays],
-    ['solicitacoes', 'Solicitações', ClipboardList],
+    ['solicitacoes', 'Pedidos', ClipboardList],
     ['mensagens', 'Mensagens', MessagesSquare],
     ['meu-negocio', 'Meu negócio', Store],
   ] as const;

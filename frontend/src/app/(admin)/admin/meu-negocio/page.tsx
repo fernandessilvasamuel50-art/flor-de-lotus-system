@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { API_URL } from '@/services/api';
 import {
   createAdminService,
@@ -41,6 +41,22 @@ const emptyForm = {
   active: true,
   requiresImage: false,
 };
+
+async function loadStats() {
+  const token = localStorage.getItem('admin_token');
+  const res = await fetch(`${API_URL}/appointments/dashboard/stats`, {
+    cache: 'no-store',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+  });
+
+  if (!res.ok) {
+    throw new Error('Erro ao buscar métricas.');
+  }
+
+  return res.json();
+}
 
 export default function NegocioPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
@@ -90,23 +106,7 @@ export default function NegocioPage() {
     setModalOpen(true);
   }
 
-  async function loadStats() {
-    const token = localStorage.getItem('admin_token');
-    const res = await fetch(`${API_URL}/appointments/dashboard/stats`, {
-      cache: 'no-store',
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-    });
-
-    if (!res.ok) {
-      throw new Error('Erro ao buscar métricas.');
-    }
-
-    return res.json();
-  }
-
-  async function loadData() {
+  const loadData = useCallback(async () => {
     try {
       setLoading(true);
       const [statsData, servicesData] = await Promise.all([
@@ -123,14 +123,14 @@ export default function NegocioPage() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
   useEffect(() => {
     const initialLoad = requestAnimationFrame(() => {
       void loadData();
     });
     return () => cancelAnimationFrame(initialLoad);
-  }, []);
+  }, [loadData]);
 
   function resetForm() {
     setEditingId(null);
