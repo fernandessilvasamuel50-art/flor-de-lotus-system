@@ -620,8 +620,8 @@
   }
 }
 .steps,
-.steps button,
-.steps b,
+.steps > button,
+.steps > button b,
 .tick,
 .recap,
 .back,
@@ -634,11 +634,11 @@
   gap: 30px;
   font-size: 14px;
 }
-.steps button,
+.steps > button,
 .back {
   gap: 8px;
 }
-.steps b,
+.steps > button b,
 .tick {
   justify-content: center;
   border-radius: 50%;
@@ -774,22 +774,17 @@
   .summary {
     position: static;
   }
-  .book .treatment {
-    grid-template-columns: 1fr auto auto;
-  }
-  .book .lineIcon {
-    display: none;
-  }
+
   .steps {
     gap: 16px;
     font-size: 12px;
     padding: 25px 0 14px;
   }
-  .steps b {
+  .steps > button b {
     width: 23px;
     height: 23px;
   }
-  .steps button {
+  .steps > button {
     gap: 5px;
   }
   .days,
@@ -1122,9 +1117,26 @@
   font-size: 13px;
 }
 @media (max-width: 920px) {
-  .sublime:has(.book .treatment[aria-pressed='true'])
-    .messenger:not(:has(.flyout)) {
-    bottom: 122px;
+  .sublime .steps > .sprout {
+    display: none;
+  }
+  .steps .messenger {
+    margin-left: auto;
+    order: 1;
+    position: static;
+    flex-shrink: 0;
+  }
+  .steps .messenger .flyout {
+    position: fixed;
+    z-index: 110;
+    bottom: calc(12px + var(--keyboard, 0px));
+    right: 12px;
+    font-size: 15px;
+    max-height: calc(var(--chatHeight, 100dvh) - 24px);
+    overflow: auto;
+  }
+  .steps .messenger:has(.flyout) .chatIcon {
+    display: flex;
   }
   .messenger .chatIcon {
     padding: 12px;
@@ -1199,8 +1211,16 @@
   gap: 36px;
   margin: 40px auto;
 }
-.moments article > svg {
-  width: clamp(120px, 14vw, 190px);
+.watercolour {
+  display: block;
+  aspect-ratio: 1;
+  width: 100%;
+  background: url('/cuidados.webp') no-repeat;
+  background-size: 300% 200%;
+  mix-blend-mode: multiply;
+}
+.moments article > .watercolour {
+  width: clamp(176px, 19vw, 242px);
   margin: auto;
   color: var(--wine);
 }
@@ -1233,9 +1253,11 @@
   object-position: 50% 70%;
   height: auto;
 }
-.book .lineIcon svg {
-  width: 100%;
+.book .lineIcon {
+  width: clamp(70px, 7vw, 96px);
   height: auto;
+  background: transparent;
+  align-self: center;
 }
 @media (max-width: 760px) {
   .moments > div {
@@ -1246,13 +1268,13 @@
     align-content: space-between;
   }
   .sublime .book .treatment {
-    grid-template-columns: 40px minmax(0, 1fr) auto;
+    grid-template-columns: clamp(54px, 18vw, 84px) minmax(0, 1fr) auto;
     gap: 9px;
   }
   .sublime .book .lineIcon {
     display: grid;
-    width: 40px;
-    height: 46px;
+    width: 100%;
+    height: auto;
   }
   .book .serviceCopy {
     grid-column: 2;
@@ -1309,4 +1331,7 @@
 }
 .moments .eyebrow {
   justify-content: center;
+}
+.watercolour.podiatry {
+  background: url('/podologia.webp') center / contain no-repeat;
 }

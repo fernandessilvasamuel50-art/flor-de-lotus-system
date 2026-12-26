@@ -1,5 +1,6 @@
 'use client';
 
+import { ChatWidget } from '@/components/chat-widget';
 import { Sprout } from '@/components/sprout';
 import { API_URL } from '@/services/api';
 import {
@@ -400,6 +401,7 @@ export default function AgendamentoPage() {
   return (
     <main className="wrap book">
       <div className="steps">
+        <ChatWidget booking />
         <Sprout />
         {labels.map((title, i) => (
           <button

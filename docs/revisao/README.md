@@ -1,12 +1,12 @@
 # Sublime Pés · revisão da agenda e do site
 
-As capturas mostram dados fictícios. Os nomes, valores e contadores servem apenas para verificar a interface. A [lista de ficheiros da implementação](ficheiros.txt) corresponde ao commit c0bdccd.
+As capturas mostram dados fictícios. Os nomes, valores e contadores servem apenas para verificar a interface. A [lista de ficheiros da implementação](ficheiros.txt) inclui as novas aquarelas.
 
 | Ecrã | Telemóvel · WebKit | Computador · Chromium |
 | --- | --- | --- |
 | Agenda | [390 px](agenda390webkit.jpg) | [1366 px](agenda1366chromium.jpg) |
 | Início | [390 px](inicio390webkit.jpg) | [1366 px](inicio1366chromium.jpg) |
-| Marcação | [Seleção](agendamento390webkit.jpg) | [Confirmação do valor pela administração](valorchromium.jpg) |
+| Marcação | [Seleção](agendamento390webkit.jpg) | [Serviços](agendamento1366chromium.jpg) · [Valor da consulta](valorchromium.jpg) |
 | Sobre | | [Gabinete](sobre1366chromium.jpg) |
 | Gestão | [Marcar retorno em Chromium](retorno.jpg) | [Painel](dashboard1366chromium.jpg) |
 

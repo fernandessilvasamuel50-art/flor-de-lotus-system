@@ -29,9 +29,10 @@ const session = () => {
   }
 };
 
-export function ChatWidget() {
+export function ChatWidget({ booking = false }: { booking?: boolean }) {
   const path = usePathname() || '/';
-  if (path === messagesPath) return null;
+  if (path === messagesPath || (path === '/agendamento' && !booking))
+    return null;
   return <SessionChat key={path} path={path} />;
 }
 
