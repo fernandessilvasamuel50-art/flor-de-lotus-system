@@ -1,14 +1,13 @@
 'use client';
 
+import { MessageCircle, X } from 'lucide-react';
 /* eslint-disable react-hooks/set-state-in-effect */
 
-import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { getCustomerConversation } from '@/services/messages';
 
 const messagesPath = '/cliente/painel/mensagens';
-const redirectQuery = `?redirect=${encodeURIComponent(messagesPath)}`;
 
 export function ChatWidget() {
   const pathname = usePathname();
@@ -48,7 +47,11 @@ export function ChatWidget() {
     return () => window.clearInterval(interval);
   }, [open, isAuthenticated]);
 
-  if (pathname === messagesPath) {
+  if (
+    pathname === messagesPath ||
+    pathname === '/agendamento' ||
+    !isAuthenticated
+  ) {
     return null;
   }
 
@@ -79,47 +82,25 @@ export function ChatWidget() {
             Estamos por aqui para ajudar.
           </p>
 
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => router.push(messagesPath)}
-              className="mt-5 w-full rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
-            >
-              Enviar mensagem
-            </button>
-          ) : (
-            <div className="mt-5">
-              <p className="mb-4 rounded-2xl bg-[#FBF8F4] px-4 py-3 text-sm leading-6 text-[#8B735C]">
-                Precisa falar com a Sublime Pés? Entre na sua conta para enviar
-                uma mensagem para nosso atendimento.
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Link
-                  href={`/cliente/login${redirectQuery}`}
-                  className="rounded-full bg-[#BFA58A] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-                >
-                  Entrar
-                </Link>
-                <Link
-                  href={`/cliente/cadastro${redirectQuery}`}
-                  className="rounded-full border border-[#BFA58A] px-5 py-2.5 text-sm font-medium text-[#7A624D] transition hover:bg-[#F1E7DD]"
-                >
-                  Criar conta
-                </Link>
-              </div>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={() => router.push(messagesPath)}
+            className="mt-5 w-full rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
+          >
+            Enviar mensagem
+          </button>
         </div>
       ) : null}
 
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
-        className="relative rounded-full border border-[#DCCDBE] bg-white px-5 py-3 text-sm font-semibold text-[#7A624D] shadow-lg transition hover:bg-[#FBF8F4]"
-        aria-label="Abrir atendimento online"
+        className="chatIcon relative"
+        aria-expanded={open}
+        aria-label={open ? 'Fechar atendimento' : 'Abrir atendimento online'}
       >
-        <span className="mr-2">💬</span>
-        Fale conosco
+        {open ? <X /> : <MessageCircle />}
+
         {unreadCount > 0 ? (
           <span className="absolute -right-2 -top-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-[#B8897F] px-2 text-xs font-semibold text-white ring-2 ring-white">
             {unreadCount > 9 ? '9+' : unreadCount}

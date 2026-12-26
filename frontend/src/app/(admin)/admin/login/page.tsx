@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Image from "next/image";
 import Link from 'next/link';
 import { loginAdmin } from '@/services/admin-auth';
 
@@ -33,10 +34,10 @@ export default function AdminLoginPage() {
     <div className="min-h-screen bg-[#F8F5F1] flex items-center justify-center px-4">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="text-5xl mb-4">✨</div>
-          <h1 className="text-3xl font-semibold text-[#7A624D]">Admin</h1>
+          <Link href="/"><Image alt="Sublime Pés" width={76} height={76} src="/logo.png" className="mx-auto rounded-full mb-5"/></Link>
+          <h1 className="text-3xl font-semibold text-[#7A624D]">Sublime Pés</h1>
           <p className="mt-2 text-sm text-[#8B735C]">
-            Acesse o painel de gestão da Sublime Pés
+            Acesso à administração
           </p>
         </div>
 
@@ -49,7 +50,7 @@ export default function AdminLoginPage() {
             )}
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#8B735C]">
+              <label htmlFor="admin-email" className="mb-1 block text-sm font-medium text-[#8B735C]">
                 E-mail
               </label>
               <input
@@ -58,12 +59,12 @@ export default function AdminLoginPage() {
                 onChange={(e) => setEmail(e.target.value)}
                 required
                 className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 outline-none transition focus:border-[#BFA58A]"
-                placeholder="admin@sublimepes.pt"
+                autoComplete="username" id="admin-email"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-sm font-medium text-[#8B735C]">
+              <label htmlFor="admin-password" className="mb-1 block text-sm font-medium text-[#8B735C]">
                 Senha
               </label>
               <input
@@ -72,7 +73,7 @@ export default function AdminLoginPage() {
                 onChange={(e) => setPassword(e.target.value)}
                 required
                 className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 outline-none transition focus:border-[#BFA58A]"
-                placeholder="••••••"
+                autoComplete="current-password" id="admin-password"
               />
             </div>
 

@@ -9,7 +9,7 @@ function getRedirectPath(fallback: string) {
 
   const redirect = new URLSearchParams(window.location.search).get('redirect');
 
-  if (!redirect || !redirect.startsWith('/') || redirect.startsWith('//')) {
+  if (!redirect || !['/agendamento','/cliente/painel','/cliente/painel/mensagens'].includes(redirect.split('?')[0])) {
     return fallback;
   }
 
@@ -55,7 +55,7 @@ export default function LoginClientePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F5F1] px-6 py-16 text-[#7A624D]">
+    <main className="auth bg-[#F8F5F1] px-6 py-16 text-[#7A624D]">
       <div className="mx-auto max-w-lg rounded-[28px] border border-[#E8DDD1] bg-white p-8 shadow-sm">
         <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
           Área do cliente
@@ -75,7 +75,7 @@ export default function LoginClientePage() {
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <input
             type="email"
-            placeholder="Seu email"
+            aria-label="Seu email" autoComplete="email" required placeholder="Seu email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -83,7 +83,7 @@ export default function LoginClientePage() {
 
           <input
             type="password"
-            placeholder="Sua senha"
+            aria-label="Sua senha" autoComplete="current-password" required placeholder="Sua senha"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -97,6 +97,7 @@ export default function LoginClientePage() {
             {loading ? 'Entrando...' : 'Entrar'}
           </button>
         </form>
+ <button type="button" className="underline mt-6 text-sm" onClick={()=>router.push('/cliente/cadastro'+window.location.search)}>Ainda não tem conta? Criar conta</button>
       </div>
     </main>
   );

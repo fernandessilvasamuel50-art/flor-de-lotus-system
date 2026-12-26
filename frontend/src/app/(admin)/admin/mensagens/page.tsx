@@ -1,4 +1,5 @@
 'use client';
+import {MessagesSquare} from 'lucide-react';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { UiToast } from '@/components/ui-toast';
@@ -236,7 +237,7 @@ export default function AdminMensagensPage() {
               </div>
             ) : conversations.length === 0 ? (
               <div className="rounded-[24px] border border-[#E8DDD1] bg-white px-5 py-8 text-center">
-                <p className="text-3xl">💬</p>
+                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
                 <p className="mt-3 text-sm leading-6 text-[#8B735C]">
                   Nenhuma conversa foi iniciada ainda.
                 </p>
@@ -319,7 +320,7 @@ export default function AdminMensagensPage() {
                   </div>
                 ) : conversation.messages.length === 0 ? (
                   <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                    <p className="text-4xl">💬</p>
+                    <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
                     <h3 className="mt-4 text-2xl font-semibold">
                       Conversa sem mensagens
                     </h3>
@@ -392,7 +393,7 @@ export default function AdminMensagensPage() {
           ) : (
             <div className="flex min-h-[620px] items-center justify-center bg-[#FCFAF8] p-6">
               <div className="max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                <p className="text-4xl">💬</p>
+                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
                 <h2 className="mt-4 text-2xl font-semibold">
                   Selecione uma conversa
                 </h2>

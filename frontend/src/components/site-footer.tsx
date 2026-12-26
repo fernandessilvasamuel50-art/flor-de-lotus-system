@@ -1,64 +1,45 @@
 import Link from 'next/link';
-
+import { ArrowUpRight, MapPin, MessageCircle } from 'lucide-react';
+export const mapUrl =
+  'https://www.google.com/maps/search/?api=1&query=Rua+Mouzinho+de+Albuquerque+Loja+D+8200-356+Albufeira+Portugal';
 export function SiteFooter() {
   return (
-    <footer className="border-t border-[#E8DDD1] bg-[#F8F5F1]">
-      <div className="mx-auto grid max-w-6xl gap-10 px-6 py-12 md:grid-cols-3">
-        <div>
-          <h3 className="mb-3 text-lg font-semibold text-[#7A624D]">
-            Sublime Pés
-          </h3>
-          <p className="text-sm leading-7 text-[#8B735C]">
-            Atendimento delicado e profissional para cuidar da saúde, do
-            conforto e da estética dos pés.
-          </p>
-        </div>
-
-        <div>
-          <h3 className="mb-3 text-lg font-semibold text-[#7A624D]">
-            Navegação
-          </h3>
-          <div className="flex flex-col gap-2 text-sm text-[#8B735C]">
-            <Link href="/" className="hover:text-[#A98C72]">
-              Início
+    <footer id="contactos">
+      <div className="wrap">
+        <div className="footgrid">
+          <div>
+            <Link className="wordmark" href="/">
+              Sublime Pés
             </Link>
-            <Link href="/sobre" className="hover:text-[#A98C72]">
-              Sobre nós
-            </Link>
-            <Link href="/agendamento" className="hover:text-[#A98C72]">
-              Agendamento
-            </Link>
+            <p>Podologia e estética em Albufeira</p>
           </div>
-        </div>
-
-        <div>
-          <h3 className="mb-3 text-lg font-semibold text-[#7A624D]">
-            Contato
-          </h3>
-          <div className="space-y-2 text-sm text-[#8B735C]">
-            <p className="leading-6">
-              Precisa falar conosco?
-              <br />
-              <Link
-                href="/cliente/painel/mensagens"
-                className="font-medium text-[#A98C72] hover:underline"
-              >
-                Envie uma mensagem pelo atendimento online.
-              </Link>
-            </p>
-            <p>
+          <div>
+            <h3>
+              <MapPin size={18} /> Como chegar
+            </h3>
+            <a href={mapUrl} target="_blank" rel="noreferrer">
               Rua Mouzinho de Albuquerque, Loja D<br />
-              Monte Choro, Albufeira<br />
-              Código Postal 8200-356
-            </p>
-            <p>Telefone / WhatsApp: +351 922 296 253 </p>
-            <p>Email: roselipereiradasilva2411@gmail.com</p>
+              8200-356 Albufeira, Portugal <ArrowUpRight size={15} />
+            </a>
+          </div>
+          <div>
+            <h3>
+              <MessageCircle size={18} /> Contactos
+            </h3>
+            <a href="https://wa.me/351922296253">WhatsApp · +351 922 296 253</a>
+            <br />
+            <a href="mailto:roselipereiradasilva2411@gmail.com">
+              roselipereiradasilva2411@gmail.com
+            </a>
           </div>
         </div>
-      </div>
-
-      <div className="border-t border-[#E8DDD1] px-6 py-4 text-center text-xs text-[#8B735C]">
-        © 2026 R & S Systems. Todos os direitos reservados.
+        <div className="bottomline">
+          <Link href="/admin/login">Administração</Link>
+          <span>
+            © {new Date().getFullYear()} Sublime Pés · R &amp; S Systems
+          </span>
+          <Link href="/agendamento">Marcar atendimento ↗</Link>
+        </div>
       </div>
     </footer>
   );

@@ -1,13 +1,19 @@
 'use client';
 
 import { API_URL } from '@/services/api';
+import {
+  ArrowRight,
+  ArrowLeft,
+  CalendarDays,
+  Check,
+  Clock3,
+  X,
+} from 'lucide-react';
+import { Treatment, sorted, price } from '@/components/treatments';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getServices } from '@/services/services';
-import {
-  createAppointment,
-  getAvailability,
-} from '@/services/appointments';
+import { createAppointment, getAvailability } from '@/services/appointments';
 
 type Service = {
   id: string;
@@ -44,10 +50,13 @@ export default function AgendamentoPage() {
   const [notes, setNotes] = useState('');
   const [website, setWebsite] = useState('');
 
-  // ✅ ESTADO PARA PREVIEW DE IMAGEM DA GALERIA
-  const [previewImage, setPreviewImage] = useState<string | null>(null);
-
-  // ✅ ESTADO PARA MODAL DE SUCESSO
+  // ESTADO PARA PREVIEW DE IMAGEM DA GALERIA
+  const [step, setStep] = useState(0);
+  const [retry, setRetry] = useState(0);
+  const [today, setToday] = useState('');
+  const needsPhoto = services.some(
+    (s) => s.requiresImage && selectedServiceIds.includes(s.id),
+  );
   const [successModalOpen, setSuccessModalOpen] = useState(false);
 
   const [loggedCustomer, setLoggedCustomer] = useState<LoggedCustomer | null>(
@@ -62,19 +71,35 @@ export default function AgendamentoPage() {
   const [errorMessage, setErrorMessage] = useState('');
 
   useEffect(() => {
+    let active = true;
     async function loadServices() {
       try {
         const data = await getServices();
-        setServices(data);
+        if (!active) return;
+        setToday(
+          new Intl.DateTimeFormat('sv-SE', {
+            timeZone: 'Europe/Lisbon',
+          }).format(new Date()),
+        );
+        setServices(sorted(data));
+        const ids = new URLSearchParams(window.location.search).getAll(
+          'servico',
+        );
+        setSelectedServiceIds(
+          data.filter((s) => ids.includes(s.id)).map((s) => s.id),
+        );
       } catch {
         setErrorMessage('Não foi possível carregar os serviços.');
       } finally {
-        setLoadingServices(false);
+        if (active) setLoadingServices(false);
       }
     }
 
     loadServices();
-  }, []);
+    return () => {
+      active = false;
+    };
+  }, [retry]);
 
   useEffect(() => {
     // Hydrate the saved profile after the first client render.
@@ -99,6 +124,7 @@ export default function AgendamentoPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
     async function loadAvailability() {
       if (!selectedDate || selectedServiceIds.length === 0) {
         setAvailableSlots([]);
@@ -112,23 +138,36 @@ export default function AgendamentoPage() {
 
       try {
         const data = await getAvailability(selectedDate, selectedServiceIds);
-        
 
-
-        setAvailableSlots(data.availableSlots || []);
+        if (!active) return;
+        const now = new Intl.DateTimeFormat('pt-PT', {
+          timeZone: 'Europe/Lisbon',
+          hour: '2-digit',
+          minute: '2-digit',
+          hourCycle: 'h23',
+        }).format(new Date());
+        setAvailableSlots(
+          (data.availableSlots || []).filter(
+            (t: string) => selectedDate !== today || t > now,
+          ),
+        );
         setAllSlots(data.allSlots || []);
         setSelectedTime('');
       } catch {
+        if (!active) return;
         setErrorMessage('Não foi possível carregar os horários disponíveis.');
         setAvailableSlots([]);
         setAllSlots([]);
       } finally {
-        setLoadingSlots(false);
+        if (active) setLoadingSlots(false);
       }
     }
 
     loadAvailability();
-  }, [selectedDate, selectedServiceIds]);
+    return () => {
+      active = false;
+    };
+  }, [selectedDate, selectedServiceIds, today]);
 
   function toggleGuestBooking(checked: boolean) {
     setScheduleForAnotherPerson(checked);
@@ -149,55 +188,20 @@ export default function AgendamentoPage() {
     );
   }, [selectedServices]);
 
-  // ✅ GALERIA POR SERVIÇO SELECIONADO
-  const serviceGallery = useMemo(() => {
-    const galleryMap: Record<
-      string,
-      {
-        title: string;
-        description: string;
-        images: string[];
-      }
-    > = {
-      manicure: {
-        title: 'Resultados de manicure com verniz gel',
-        description: 'Veja alguns resultados reais do serviço de manicure.',
-        images: ['/manicure-1.jpg', '/manicure-2.jpg'],
-      },
-      pedicure: {
-        title: 'Resultados de pedicure com verniz gel',
-        description: 'Veja alguns resultados reais do serviço de pedicure.',
-        images: ['/pedicure-1.jpg', '/pedicure-2.jpg'],
-      },
-      podologia: {
-        title: 'Antes e depois de podologia',
-        description: 'Alguns casos reais atendidos pelo espaço.',
-        images: ['/podologia-1.jpg', '/podologia-2.jpg'],
-      },
-    };
-
-    return selectedServices
-      .map((service) => {
-        const name = service.name.toLowerCase();
-
-        if (name.includes('manicure')) return galleryMap.manicure;
-        if (name.includes('pedicure')) return galleryMap.pedicure;
-        if (name.includes('podologia')) return galleryMap.podologia;
-
-        return null;
-      })
-      .filter(Boolean)
-      .filter(
-        (item, index, array) =>
-          array.findIndex((gallery) => gallery?.title === item?.title) === index,
-      );
-  }, [selectedServices]);
-
   const finalCustomerName = customerName.trim();
   const finalCustomerPhone = customerPhone.trim();
   const finalCustomerEmail = customerEmail.trim();
 
   function toggleService(serviceId: string) {
+    if (
+      services.find((s) => s.id === serviceId)?.requiresImage &&
+      selectedServiceIds.includes(serviceId)
+    ) {
+      setImageFile(null);
+      setNotes('');
+    }
+    setSelectedTime('');
+    setErrorMessage('');
     setSelectedServiceIds((current) =>
       current.includes(serviceId)
         ? current.filter((id) => id !== serviceId)
@@ -207,6 +211,25 @@ export default function AgendamentoPage() {
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (step !== 2 || submitting) return;
+    const now = new Date();
+    const day = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Europe/Lisbon',
+    }).format(now);
+    const clock = new Intl.DateTimeFormat('pt-PT', {
+      timeZone: 'Europe/Lisbon',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).format(now);
+    if (selectedDate < day || (selectedDate === day && selectedTime <= clock)) {
+      go(1);
+      setToday(day);
+      setSelectedTime('');
+      setAvailableSlots((slots) => slots.filter((t) => t > clock));
+      setErrorMessage('Este horário já passou. Escolha outro horário.');
+      return;
+    }
     setErrorMessage('');
     setSuccessModalOpen(false);
 
@@ -240,11 +263,13 @@ export default function AgendamentoPage() {
       return;
     }
 
-    // ✅ VALIDAÇÃO: usa requiresImage em vez de nome do serviço
-    const requiresImage = selectedServices.some((service) => service.requiresImage === true);
+    // VALIDAÇÃO: usa requiresImage em vez de nome do serviço
+    const requiresImage = selectedServices.some(
+      (service) => service.requiresImage === true,
+    );
 
     if (imageFile && imageFile.size > 4 * 1024 * 1024) {
-      setErrorMessage("A foto deve ter no máximo 4 MB.");
+      setErrorMessage('A foto deve ter no máximo 4 MB.');
       return;
     }
 
@@ -256,10 +281,10 @@ export default function AgendamentoPage() {
     setSubmitting(true);
 
     try {
-      // 🔁 UPLOAD REAL
+      // UPLOAD REAL
       let imageUrl = '';
 
-      if (imageFile) {
+      if (requiresImage && imageFile) {
         const formData = new FormData();
         formData.append('file', imageFile);
 
@@ -278,20 +303,24 @@ export default function AgendamentoPage() {
       }
 
       // Criar agendamento com a URL real da imagem
-      await createAppointment({
-        serviceIds: selectedServiceIds,
-        date: selectedDate,
-        startTime: selectedTime,
-        customerName: finalCustomerName,
-        customerPhone: finalCustomerPhone,
-        customerEmail: finalCustomerEmail,
-        imageUrl,
-        notes,
-        website,
-      }, !scheduleForAnotherPerson);
+      await createAppointment(
+        {
+          serviceIds: selectedServiceIds,
+          date: selectedDate,
+          startTime: selectedTime,
+          customerName: finalCustomerName,
+          customerPhone: finalCustomerPhone,
+          customerEmail: finalCustomerEmail,
+          imageUrl,
+          notes: requiresImage ? notes : '',
+          website,
+        },
+        !scheduleForAnotherPerson,
+      );
 
-      // ✅ ABRIR MODAL DE SUCESSO (em vez da barrinha)
+      // ABRIR MODAL DE SUCESSO (em vez da barrinha)
       setSuccessModalOpen(true);
+      window.scrollTo(0, 0);
 
       // Reset dos campos
       setSelectedServiceIds([]);
@@ -322,411 +351,357 @@ export default function AgendamentoPage() {
     }
   }
 
+  const labels = ['Serviços', 'Data e hora', 'Dados'];
+  function go(n: number) {
+    setStep(n);
+    setErrorMessage('');
+    window.scrollTo(0, 0);
+  }
+  const formatDate = (d: string) =>
+    new Date(d + 'T12:00:00').toLocaleDateString('pt-PT', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+    });
+  function chooseDate(d: string) {
+    if (d === selectedDate) return;
+    setErrorMessage('');
+    setSelectedTime('');
+    setAllSlots([]);
+    setAvailableSlots([]);
+    setSelectedDate(d);
+  }
+  if (successModalOpen)
+    return (
+      <main className="wrap bookingDone">
+        <Check size={48} />
+        <h1>Pedido enviado</h1>
+        <p>
+          A Roseli vai verificar a disponibilidade. Aguarde a confirmação por
+          e-mail antes de se deslocar ao espaço.
+        </p>
+        <Link className="cta" href="/">
+          Voltar ao início
+        </Link>
+      </main>
+    );
   return (
-    <>  
-      <main className="min-h-screen bg-[#F8F5F1] px-6 py-12 text-[#7A624D]">
-        <div className="mx-auto max-w-6xl">
-          <div className="mb-10">
-            <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
-              Agendamento online
-            </p>
-
-            <h1 className="text-4xl font-semibold leading-tight md:text-5xl">
-              Escolha o dia, o horário e envie sua solicitação
-            </h1>
-
-            <p className="mt-4 max-w-3xl text-lg leading-8 text-[#8B735C]">
-              Selecione um ou mais serviços, escolha a data desejada e veja os
-              horários disponíveis na agenda. Depois, preencha seus dados para
-              enviar a solicitação de atendimento.
-            </p>
-
-            {loggedCustomer ? (
-              <div className="mt-6 inline-flex rounded-full border border-[#E8DDD1] bg-white px-4 py-2 text-sm text-[#8B735C] shadow-sm">
-                Você está logado como <strong className="ml-1">{loggedCustomer.name}</strong>
-              </div>
-            ) : (
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Link
-                  href="/cliente/login"
-                  className="rounded-full bg-[#BFA58A] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90"
-                >
-                  Entrar
-                </Link>
-
-                <Link
-                  href="/cliente/cadastro"
-                  className="rounded-full border border-[#BFA58A] px-5 py-2.5 text-sm font-medium text-[#7A624D] transition hover:bg-[#F1E7DD]"
-                >
-                  Criar conta
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <form
-            onSubmit={handleSubmit}
-            className="grid gap-8 rounded-[32px] border border-[#E8DDD1] bg-white p-8 shadow-sm"
+    <main className="wrap book">
+      <div className="steps">
+        {labels.map((title, i) => (
+          <button
+            type="button"
+            key={title}
+            aria-current={i === step ? 'step' : undefined}
+            disabled={i > step || submitting}
+            onClick={() => go(i)}
           >
-            <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} autoComplete="off" tabIndex={-1} aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />
-            {errorMessage ? (
-              <div className="rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
-                {errorMessage}
-              </div>
-            ) : null}
-
-            <section>
-              <h2 className="mb-4 text-2xl font-semibold">
-                1. Escolha o serviço
-              </h2>
-
+            <b>{i < step ? <Check size={16} /> : i + 1}</b>
+            {title}
+          </button>
+        ))}
+      </div>
+      <div className="bookingGrid">
+        <div>
+          <h1>
+            {
+              ['Escolha os serviços', 'Escolha o horário', 'Os seus dados'][
+                step
+              ]
+            }
+          </h1>
+          {step === 0 && (
+            <>
+              <p>
+                Pode escolher mais de um serviço. Não precisa de criar conta.
+              </p>
               {loadingServices ? (
-                <div className="rounded-2xl border border-dashed border-[#DCCDBE] px-4 py-3 text-sm text-[#8B735C]">
-                  Carregando serviços...
+                <p role="status">A consultar serviços…</p>
+              ) : services.length ? (
+                <div>
+                  {services.map((s) => (
+                    <Treatment
+                      key={s.id}
+                      service={s}
+                      selected={selectedServiceIds.includes(s.id)}
+                      toggle={() => toggleService(s.id)}
+                    />
+                  ))}
                 </div>
               ) : (
-                <div className="grid gap-4 md:grid-cols-3">
-                  {services.map((service) => {
-                    const isSelected = selectedServiceIds.includes(service.id);
-
+                <div>
+                  Não foi possível apresentar serviços.{' '}
+                  <button
+                    className="underline"
+                    onClick={() => {
+                      setLoadingServices(true);
+                      setErrorMessage('');
+                      setRetry(retry + 1);
+                    }}
+                  >
+                    Tentar novamente
+                  </button>{' '}
+                  ou{' '}
+                  <a href="https://wa.me/351922296253" className="underline">
+                    falar com a Roseli
+                  </a>
+                  .
+                </div>
+              )}
+            </>
+          )}
+          {step === 1 && (
+            <>
+              <p>De segunda a sexta, hora de Portugal continental.</p>
+              <div className="days">
+                {Array.from({ length: 10 }, (_, i) => {
+                  const date = new Date(today + 'T12:00:00Z');
+                  date.setUTCDate(date.getUTCDate() + i);
+                  return date;
+                })
+                  .filter((d) => ![6, 0].includes(d.getUTCDay()))
+                  .slice(0, 5)
+                  .map((d) => {
+                    const key = d.toISOString().slice(0, 10);
                     return (
                       <button
-                        type="button"
-                        key={service.id}
-                        onClick={() => toggleService(service.id)}
-                        className={`rounded-3xl border p-5 text-left transition ${
-                          isSelected
-                            ? 'border-[#BFA58A] bg-[#F4ECE4]'
-                            : 'border-[#E8DDD1] bg-white hover:bg-[#FBF8F4]'
-                        }`}
+                        key={key}
+                        aria-pressed={selectedDate === key}
+                        onClick={() => chooseDate(key)}
                       >
-                        <div className="mb-3 flex items-start justify-between gap-3">
-                          <h3 className="text-lg font-semibold">{service.name}</h3>
-                          <span
-                            className={`rounded-full px-3 py-1 text-xs font-medium ${
-                              isSelected
-                                ? 'bg-[#BFA58A] text-white'
-                                : 'bg-[#F3EEE8] text-[#8B735C]'
-                            }`}
-                          >
-                            {isSelected ? 'Selecionado' : 'Selecionar'}
-                          </span>
-                        </div>
-
-                        <p className="mb-4 min-h-[72px] text-sm leading-6 text-[#8B735C]">
-                          {service.description}
-                        </p>
-
-                        <div className="flex items-center justify-between">
-                          <p className="font-medium text-[#A98C72]">
-                            {service.priceText ?? `${service.price} €`}
-                          </p>
-
-                          <p className="text-sm text-[#8B735C]">
-                            {service.durationMinutes} min
-                          </p>
-                        </div>
+                        {d.toLocaleDateString('pt-PT', {
+                          weekday: 'short',
+                          timeZone: 'UTC',
+                        })}
+                        <b>{d.getUTCDate()}</b>
+                        {d.toLocaleDateString('pt-PT', {
+                          month: 'short',
+                          timeZone: 'UTC',
+                        })}
                       </button>
                     );
                   })}
-                </div>
-              )}
-
-              {selectedServices.length > 0 ? (
-                <p className="mt-4 text-sm text-[#8B735C]">
-                  Serviços selecionados:{' '}
-                  <strong>
-                    {selectedServices.map((service) => service.name).join(', ')}
-                  </strong>
-                </p>
-              ) : null}
-            </section>
-
-            {/* ✅ GALERIA POR SERVIÇO SELECIONADO */}
-            {serviceGallery.length > 0 ? (
-              <section className="rounded-3xl bg-[#FBF8F4] p-6">
-                <h2 className="mb-4 text-2xl font-semibold">Inspirações e resultados</h2>
-
-                <div className="grid gap-6">
-                  {serviceGallery.map((gallery) =>
-                    gallery ? (
-                      <div key={gallery.title}>
-                        <h3 className="text-lg font-semibold text-[#7A624D]">
-                          {gallery.title}
-                        </h3>
-                        <p className="mt-1 text-sm text-[#8B735C]">
-                          {gallery.description}
-                        </p>
-
-                        <div className="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
-                          {gallery.images.map((image) => (
-                            <button
-                              key={image}
-                              type="button"
-                              onClick={() => setPreviewImage(image)}
-                              className="overflow-hidden rounded-2xl border border-[#E8DDD1] bg-white shadow-sm transition hover:scale-[1.02]"
-                            >
-                              <img
-                                src={image}
-                                alt={gallery.title}
-                                className="h-40 w-full object-cover"
-                              />
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    ) : null,
-                  )}
-                </div>
-              </section>
-            ) : null}
-
-            <section className="grid gap-6 md:grid-cols-2">
-              <div>
-                <h2 className="mb-4 text-2xl font-semibold">2. Escolha a data</h2>
-
+              </div>
+              <label className="field">
+                Escolher outra data
                 <input
                   type="date"
+                  min={today}
                   value={selectedDate}
-                  onChange={(e) => setSelectedDate(e.target.value)}
-                  className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-4 outline-none transition focus:border-[#BFA58A]"
+                  onChange={(e) => chooseDate(e.target.value)}
                 />
-              </div>
-
-              <div>
-                <h2 className="mb-4 text-2xl font-semibold">
-                  3. Escolha o horário
-                </h2>
-
-                {!selectedDate ? (
-                  <div className="rounded-2xl border border-dashed border-[#DCCDBE] px-4 py-4 text-sm text-[#8B735C]">
-                    Selecione uma data para ver os horários disponíveis.
-                  </div>
-                ) : loadingSlots ? (
-                  <div className="rounded-2xl border border-dashed border-[#DCCDBE] px-4 py-4 text-sm text-[#8B735C]">
-                    Carregando horários...
-                  </div>
-                ) : allSlots.length === 0 ? (
-                  <div className="rounded-2xl border border-dashed border-[#DCCDBE] px-4 py-4 text-sm text-[#8B735C]">
-                    Nenhum horário foi gerado para esta combinação de serviços e data.
-                  </div>
-                ) : (
-                  <>
-                    <p className="mb-3 text-sm text-[#8B735C]">
-                      Horários em cinza estão indisponíveis.
-                    </p>
-
-                    <div className="grid grid-cols-3 gap-3">
-                      {allSlots.map((slot) => {
-                        const isAvailable = availableSlots.includes(slot);
-                        const isSelected = selectedTime === slot;
-
-                        return (
-                          <button
-                            type="button"
-                            key={slot}
-                            disabled={!isAvailable}
-                            onClick={() => isAvailable && setSelectedTime(slot)}
-                            className={`rounded-2xl border px-4 py-3 text-sm font-medium transition ${
-                              !isAvailable
-                                ? 'cursor-not-allowed border-[#E8DDD1] bg-[#F3EEE8] text-[#B7A08A]'
-                                : isSelected
-                                ? 'border-[#BFA58A] bg-[#F4ECE4]'
-                                : 'border-[#E8DDD1] bg-white hover:bg-[#FBF8F4]'
-                            }`}
-                          >
-                            {slot}
-                          </button>
-                        );
-                      })}
+              </label>
+              {selectedDate && (
+                <div aria-live="polite">
+                  {selectedDate < today ? (
+                    'Escolha uma data a partir de hoje.'
+                  ) : loadingSlots ? (
+                    'A consultar a agenda…'
+                  ) : availableSlots.length ? (
+                    <div className="slots">
+                      {allSlots.map((t) => (
+                        <button
+                          key={t}
+                          disabled={!availableSlots.includes(t)}
+                          aria-pressed={selectedTime === t}
+                          onClick={() => {
+                            setSelectedTime(t);
+                            setErrorMessage('');
+                          }}
+                        >
+                          {t}
+                        </button>
+                      ))}
                     </div>
-                  </>
-                )}
-              </div>
-            </section>
-
-            {/* ✅ BLOCO DE UPLOAD DE IMAGEM E NOTAS (USANDO requiresImage) */}
-            {selectedServices.some(s => s.requiresImage === true) && (
-              <div className="mt-4">
-                <label className="block text-sm mb-2 text-[#8B735C]">
-                  Enviar foto para avaliação
-                </label>
-
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => setImageFile(e.target.files?.[0] || null)}
-                  className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 text-sm file:mr-4 file:rounded-full file:border-0 file:bg-[#BFA58A] file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:opacity-90"
-                />
-
-                <textarea
-                  placeholder="Descreva o problema (opcional)"
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="mt-3 w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#BFA58A]"
-                  rows={3}
-                />
-              </div>
-            )}
-
-            <section className="grid gap-6 md:grid-cols-2">
-              <div>
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                  <h2 className="text-2xl font-semibold">4. Dados do cliente</h2>
-
-                  {loggedCustomer ? (
-                    <label className="flex items-center gap-2 text-sm text-[#8B735C]">
-                      <input
-                        type="checkbox"
-                        checked={scheduleForAnotherPerson}
-                        onChange={(e) =>
-                          toggleGuestBooking(e.target.checked)
-                        }
-                      />
-                      Agendar para outra pessoa
-                    </label>
-                  ) : null}
+                  ) : (
+                    !errorMessage && (
+                      <p>
+                        Não há horários disponíveis neste dia. Escolha outra
+                        data.
+                      </p>
+                    )
+                  )}
                 </div>
-
-                {loggedCustomer && !scheduleForAnotherPerson ? (
-                  <div className="mb-4 rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                    Seus dados foram preenchidos automaticamente. Marque a opção
-                    acima se quiser agendar para outra pessoa.
-                  </div>
-                ) : null}
-
-                <div className="grid gap-4">
+              )}
+            </>
+          )}
+          {step === 2 && (
+            <>
+              {loggedCustomer ? (
+                <label className="my-6 block">
                   <input
-                    type="text"
+                    type="checkbox"
+                    checked={scheduleForAnotherPerson}
+                    onChange={(e) => toggleGuestBooking(e.target.checked)}
+                  />{' '}
+                  Agendar para outra pessoa
+                </label>
+              ) : (
+                <p>Vamos usar estes dados para confirmar o seu pedido.</p>
+              )}
+              <form id="booking" onSubmit={handleSubmit}>
+                <input
+                  type="text"
+                  aria-hidden="true"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  className="sr-only"
+                  name="website"
+                  value={website}
+                  onChange={(e) => setWebsite(e.target.value)}
+                />
+                <label className="field">
+                  Nome
+                  <input
+                    required
+                    autoComplete="name"
                     placeholder="Nome do cliente"
+                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
                     value={customerName}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-4 outline-none transition focus:border-[#BFA58A] read-only:bg-[#F8F5F1] read-only:text-[#8B735C]"
                   />
-
+                </label>
+                <label className="field">
+                  Telefone
                   <input
-                    type="text"
-                    placeholder="Telefone do cliente"
+                    type="tel"
+                    required
+                    autoComplete="tel"
+                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-4 outline-none transition focus:border-[#BFA58A] read-only:bg-[#F8F5F1] read-only:text-[#8B735C]"
                   />
-
+                </label>
+                <label className="field">
+                  E-mail
                   <input
                     type="email"
-                    placeholder="Email do cliente"
+                    required
+                    autoComplete="email"
+                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
-                    readOnly={!!loggedCustomer && !scheduleForAnotherPerson}
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-4 outline-none transition focus:border-[#BFA58A] read-only:bg-[#F8F5F1] read-only:text-[#8B735C]"
                   />
-                </div>
-              </div>
-
-              <div className="rounded-3xl bg-[#FBF8F4] p-6">
-                <h2 className="mb-5 text-2xl font-semibold">Resumo</h2>
-
-                <div className="space-y-3 text-sm leading-6 text-[#8B735C]">
-                  <p>
-                    <strong>Serviços:</strong>{' '}
-                    {selectedServices.length > 0
-                      ? selectedServices.map((service) => service.name).join(', ')
-                      : 'Não selecionados'}
-                  </p>
-
-                  <p>
-                    <strong>Duração estimada:</strong>{' '}
-                    {totalDuration > 0 ? `${totalDuration} min` : 'Não calculada'}
-                  </p>
-
-                  <p>
-                    <strong>Data:</strong> {selectedDate || 'Não selecionada'}
-                  </p>
-
-                  <p>
-                    <strong>Horário:</strong> {selectedTime || 'Não selecionado'}
-                  </p>
-
-                  <p>
-                    <strong>Cliente:</strong>{' '}
-                    {finalCustomerName || 'Não informado'}
-                  </p>
-
-                  <p>
-                    <strong>Telefone:</strong>{' '}
-                    {finalCustomerPhone || 'Não informado'}
-                  </p>
-
-                  <p>
-                    <strong>Email:</strong>{' '}
-                    {finalCustomerEmail || 'Não informado'}
-                  </p>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={submitting}
-                  className="mt-6 w-full rounded-full bg-[#BFA58A] px-6 py-3 text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                  {submitting ? 'Enviando...' : 'Enviar solicitação'}
-                </button>
-              </div>
-            </section>
-          </form>
+                </label>
+                {needsPhoto && (
+                  <>
+                    <label className="field">
+                      Foto para avaliação · até 4 MB
+                      <input
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) =>
+                          setImageFile(e.target.files?.[0] || null)
+                        }
+                      />
+                      {imageFile && (
+                        <small>Foto selecionada · {imageFile.name}</small>
+                      )}
+                    </label>
+                    <label className="field">
+                      Observações (opcional)
+                      <textarea
+                        value={notes}
+                        rows={3}
+                        onChange={(e) => setNotes(e.target.value)}
+                      />
+                    </label>
+                  </>
+                )}
+              </form>
+            </>
+          )}
         </div>
-      </main>
-
-      {/* ✅ MODAL DE AMPLIAR IMAGEM */}
-      {previewImage ? (
-        <div
-          className="fixed inset-0 z-[120] flex items-center justify-center bg-black/70 px-4"
-          onClick={() => setPreviewImage(null)}
-        >
-          <div
-            className="relative max-h-[90vh] w-full max-w-4xl"
-            onClick={(e) => e.stopPropagation()}
-          >
+        <aside className="summary">
+          <p className="eyebrow">A sua marcação</p>
+          {!selectedServices.length ? (
+            <p>Escolha um serviço para consultar a agenda.</p>
+          ) : (
+            <>
+              {selectedServices.map((s) => (
+                <div key={s.id} className="recap">
+                  <span>{s.name}</span>
+                  <strong>{price(s)}</strong>
+                  {step === 0 && (
+                    <button
+                      aria-label={'Remover ' + s.name}
+                      onClick={() => toggleService(s.id)}
+                    >
+                      <X size={17} />
+                    </button>
+                  )}
+                </div>
+              ))}
+              <p className="flex gap-2 items-center mt-5">
+                <Clock3 size={17} />
+                {totalDuration} minutos
+              </p>
+              {selectedDate && (
+                <p className="flex gap-2 items-center mt-2">
+                  <CalendarDays size={17} />
+                  {formatDate(selectedDate)} {selectedTime}
+                </p>
+              )}
+            </>
+          )}
+          {errorMessage && (
+            <p className="mt-4 text-red-800" role="alert">
+              {errorMessage}
+            </p>
+          )}
+          {step === 2 ? (
+            <button
+              type="submit"
+              form="booking"
+              className="cta"
+              disabled={submitting}
+            >
+              {submitting ? 'A enviar…' : 'Enviar pedido'}
+              <ArrowRight size={18} />
+            </button>
+          ) : (
             <button
               type="button"
-              onClick={() => setPreviewImage(null)}
-              className="absolute right-3 top-3 z-10 rounded-full bg-white/90 px-4 py-2 text-sm font-medium text-[#7A624D]"
+              className="cta"
+              disabled={
+                step === 0
+                  ? !selectedServices.length
+                  : !selectedTime || loadingSlots || selectedDate < today
+              }
+              onClick={() => go(step + 1)}
             >
-              Fechar
+              {step === 0 ? 'Ver horários' : 'Continuar'}
+              <ArrowRight size={18} />
             </button>
-
-            <img
-              src={previewImage}
-              alt="Imagem ampliada"
-              className="max-h-[90vh] w-full rounded-3xl object-contain"
-            />
-          </div>
-        </div>
-      ) : null}
-
-      {/* ✅ MODAL DE SUCESSO */}
-      {successModalOpen && (
-        <div className="fixed inset-0 z-[130] flex items-center justify-center bg-black/50 px-4">
-          <div className="w-full max-w-md rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-xl">
-            <div className="text-center">
-              <div className="mb-4 text-6xl">🌸</div>
-              <h3 className="mb-2 text-2xl font-semibold text-[#7A624D]">
-                Tudo certo com o seu pedido!
-              </h3>
-              <p className="mb-6 text-sm leading-6 text-[#8B735C]">
-                Sua solicitação foi enviada com sucesso. Em breve, a Sublime Pés irá analisar seu pedido. Você receberá atualizações por e-mail.
-              </p>
-              <button
-                onClick={() => setSuccessModalOpen(false)}
-                className="w-full rounded-full bg-[#BFA58A] px-6 py-3 text-white transition hover:opacity-90"
+          )}
+          {step > 0 ? (
+            <button
+              className="back"
+              disabled={submitting}
+              onClick={() => go(step - 1)}
+            >
+              <ArrowLeft size={16} /> Voltar
+            </button>
+          ) : (
+            !loggedCustomer && (
+              <Link
+                className="back"
+                href={
+                  '/cliente/login?redirect=' +
+                  encodeURIComponent(
+                    '/agendamento' +
+                      (selectedServiceIds.length
+                        ? '?servico=' + selectedServiceIds.join('&servico=')
+                        : ''),
+                  )
+                }
               >
-                Entendi
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-    </>
+                Já tem conta? Entrar
+              </Link>
+            )
+          )}
+        </aside>
+      </div>
+    </main>
   );
 }

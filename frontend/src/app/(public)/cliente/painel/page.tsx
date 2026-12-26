@@ -107,7 +107,7 @@ export default function ClientePainelPage() {
         const token = localStorage.getItem('customer_token');
 
         if (!token) {
-          router.push('/cliente/login');
+          router.replace('/cliente/login?redirect=/cliente/painel');
           return;
         }
 
@@ -122,6 +122,12 @@ export default function ClientePainelPage() {
           .then((conversation) => setUnreadMessages(conversation.unreadCount))
           .catch(() => setUnreadMessages(0));
       } catch (error) {
+        if (error instanceof Error && error.name === 'SessionExpired') {
+          localStorage.removeItem('customer_token');
+          localStorage.removeItem('customer_data');
+          router.replace('/cliente/login?redirect=/cliente/painel');
+          return;
+        }
         const message =
           error instanceof Error ? error.message : 'Erro ao carregar painel.';
         setErrorMessage(message);
@@ -196,7 +202,7 @@ export default function ClientePainelPage() {
             <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
               Área do cliente
             </p>
-            <h1 className="text-4xl font-semibold">Meu painel</h1>
+            <h1 className="text-4xl font-semibold">A minha conta</h1>
           </div>
 
           <div className="flex flex-wrap gap-3">

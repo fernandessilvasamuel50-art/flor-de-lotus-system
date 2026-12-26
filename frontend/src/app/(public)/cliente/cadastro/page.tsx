@@ -9,7 +9,7 @@ function getRedirectPath(fallback: string) {
 
   const redirect = new URLSearchParams(window.location.search).get('redirect');
 
-  if (!redirect || !redirect.startsWith('/') || redirect.startsWith('//')) {
+  if (!redirect || !['/agendamento','/cliente/painel','/cliente/painel/mensagens'].includes(redirect.split('?')[0])) {
     return fallback;
   }
 
@@ -36,8 +36,8 @@ export default function CadastroClientePage() {
       return;
     }
 
-    if (password.length < 6) {
-      setErrorMessage('A senha precisa ter pelo menos 6 caracteres.');
+    if (password.length < 8) {
+      setErrorMessage('A senha precisa ter pelo menos 8 caracteres.');
       return;
     }
 
@@ -66,7 +66,7 @@ export default function CadastroClientePage() {
   }
 
   return (
-    <main className="min-h-screen bg-[#F8F5F1] px-6 py-16 text-[#7A624D]">
+    <main className="auth bg-[#F8F5F1] px-6 py-16 text-[#7A624D]">
       <div className="mx-auto max-w-lg rounded-[28px] border border-[#E8DDD1] bg-white p-8 shadow-sm">
         <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
           Área do cliente
@@ -87,7 +87,7 @@ export default function CadastroClientePage() {
           <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} autoComplete="off" tabIndex={-1} aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />
           <input
             type="text"
-            placeholder="Seu nome"
+            aria-label="Seu nome" autoComplete="name" required placeholder="Seu nome"
             value={name}
             onChange={(e) => setName(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -95,7 +95,7 @@ export default function CadastroClientePage() {
 
           <input
             type="email"
-            placeholder="Seu email"
+            aria-label="Seu email" autoComplete="email" required placeholder="Seu email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -103,7 +103,7 @@ export default function CadastroClientePage() {
 
           <input
             type="text"
-            placeholder="Seu telefone"
+            aria-label="Seu telefone" autoComplete="tel" required placeholder="Seu telefone"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -111,7 +111,7 @@ export default function CadastroClientePage() {
 
           <input
             type="password" minLength={8} maxLength={72}
-            placeholder="Sua senha"
+            aria-label="Sua senha" autoComplete="new-password" required placeholder="Senha (mínimo de 8 caracteres)"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
@@ -125,6 +125,7 @@ export default function CadastroClientePage() {
             {loading ? 'Criando conta...' : 'Criar conta'}
           </button>
         </form>
+ <button type="button" className="underline mt-6 text-sm" onClick={()=>router.push('/cliente/login'+window.location.search)}>Já tem conta? Entrar</button>
       </div>
     </main>
   );
