@@ -119,7 +119,8 @@ export default function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    loadData();
+    const initialLoad = requestAnimationFrame(() => { void loadData(); });
+    return () => cancelAnimationFrame(initialLoad);
   }, []);
 
   const todayAppointments = todaySchedule.filter((item) => item.appointment);

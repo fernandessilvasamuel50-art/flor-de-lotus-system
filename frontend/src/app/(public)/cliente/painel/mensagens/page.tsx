@@ -84,7 +84,7 @@ export default function ClienteMensagensPage() {
   );
 
   useEffect(() => {
-    loadMessages(true);
+    const initialLoad = requestAnimationFrame(() => { void loadMessages(true); });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -92,7 +92,10 @@ export default function ClienteMensagensPage() {
       }
     }, 8000);
 
-    return () => window.clearInterval(interval);
+    return () => {
+      cancelAnimationFrame(initialLoad);
+      window.clearInterval(interval);
+    };
   }, [loadMessages]);
 
   useEffect(() => {

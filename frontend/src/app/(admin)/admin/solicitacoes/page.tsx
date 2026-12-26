@@ -179,7 +179,8 @@ export default function SolicitacoesPage() {
   }
 
   useEffect(() => {
-    loadData();
+    const initialLoad = requestAnimationFrame(() => { void loadData(); });
+    return () => cancelAnimationFrame(initialLoad);
   }, []);
 
   const filteredAppointments = useMemo(() => {
