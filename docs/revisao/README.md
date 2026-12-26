@@ -10,6 +10,8 @@ As capturas mostram dados fictícios. Os nomes, valores e contadores servem apen
 | Sobre | | [Gabinete](sobre1366chromium.jpg) |
 | Gestão | [Marcar retorno em Chromium](retorno.jpg) | [Painel](dashboard1366chromium.jpg) |
 
+As cinco aquarelas foram geradas para a interface. A ilustração de podologia usa o gesto da referência enviada, com luva, instrumento rotativo e apoio. Os ficheiros WebP têm canal alfa e são servidos em tamanhos adaptados ao ecrã.
+
 ## Diagnóstico e alterações
 
 - As células do calendário tentavam mostrar mais texto do que comportavam. A grelha atual apresenta dois resumos e um acesso às restantes marcações, ou um contador em ecrãs estreitos. A lista do dia contém todos os atendimentos por ordem cronológica.

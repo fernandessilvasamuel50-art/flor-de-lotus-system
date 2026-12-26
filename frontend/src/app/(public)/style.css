@@ -1213,11 +1213,10 @@
 }
 .watercolour {
   display: block;
-  aspect-ratio: 1;
   width: 100%;
-  background: url('/cuidados.webp') no-repeat;
-  background-size: 300% 200%;
-  mix-blend-mode: multiply;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
 }
 .moments article > .watercolour {
   width: clamp(176px, 19vw, 242px);
@@ -1331,7 +1330,4 @@
 }
 .moments .eyebrow {
   justify-content: center;
-}
-.watercolour.podiatry {
-  background: url('/podologia.webp') center / contain no-repeat;
 }

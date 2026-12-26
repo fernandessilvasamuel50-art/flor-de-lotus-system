@@ -1,6 +1,9 @@
-frontend/public/cuidados.webp
 frontend/public/gabinete.png
-frontend/public/podologia.webp
+frontend/public/servicos/manicure.webp
+frontend/public/servicos/pedicure.webp
+frontend/public/servicos/podologia.webp
+frontend/public/servicos/reflexologia.webp
+frontend/public/servicos/spa.webp
 frontend/scripts/clinic-test.mjs
 frontend/server/prisma/migrations/20261226202000_followups/migration.sql
 frontend/server/prisma/migrations/20261226205000_spa/migration.sql

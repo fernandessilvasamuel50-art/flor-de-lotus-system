@@ -104,7 +104,7 @@ export default function HomePage() {
             ],
           ].map(([kind, title, text]) => (
             <article key={kind}>
-              <Illustration kind={kind} />
+              <Illustration kind={kind} full />
               <h3>{title}</h3>
               <p>{text}</p>
             </article>

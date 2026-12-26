@@ -1,17 +1,25 @@
-// Each square occupies one cell of the 3 × 2 watercolour sheet.
-const position: Record<string, string> = {
-  reflexologia: '50% 0%',
-  spa: '100% 0%',
-  pedicure: '0% 100%',
-  manicure: '50% 100%',
-};
+import Image from 'next/image';
 
-export function Illustration({ kind }: { kind: string }) {
+export function Illustration({
+  kind,
+  full = false,
+}: {
+  kind: string;
+  full?: boolean;
+}) {
   return (
-    <span
-      aria-hidden="true"
-      className={kind === 'podologia' ? 'watercolour podiatry' : 'watercolour'}
-      style={{ backgroundPosition: position[kind] }}
+    <Image
+      className="watercolour"
+      src={`/servicos/${kind}.webp`}
+      alt=""
+      width={640}
+      height={640}
+      sizes={
+        full
+          ? '(max-width: 920px) 176px, 242px'
+          : '(max-width: 760px) 84px, 96px'
+      }
+      quality={75}
     />
   );
 }
