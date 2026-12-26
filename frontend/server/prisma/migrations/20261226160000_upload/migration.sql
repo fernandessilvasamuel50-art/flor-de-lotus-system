@@ -1,0 +1,6 @@
+CREATE TABLE "Upload" (
+  "filename" TEXT PRIMARY KEY,
+  "mime" TEXT NOT NULL,
+  "content" BYTEA NOT NULL,
+  "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

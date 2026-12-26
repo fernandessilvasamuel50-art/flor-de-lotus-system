@@ -1,21 +1,23 @@
 import { ValidationPipe } from '@nestjs/common';
 import { SecurityFilter } from './common/security/security.filter';
-import { getRequiredEnv } from './common/security/env';
+
 import { json, urlencoded, Request, Response, NextFunction } from 'express';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
-import { join } from 'path';
-import { existsSync, mkdirSync } from 'fs';
+
 import { NestExpressApplication } from '@nestjs/platform-express';
 
-async function bootstrap() {
+export async function createApi() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    logger: ['error', 'warn'],
+    abortOnError: false,
     bodyParser: false,
   });
 
   app.disable('x-powered-by');
   // Only configure known proxy CIDRs; never trust every forwarding header.
-  if (process.env.TRUST_PROXY)
+  if (process.env.VERCEL) app.set('trust proxy', 1);
+  else if (process.env.TRUST_PROXY)
     app.set(
       'trust proxy',
       process.env.TRUST_PROXY.split(',').map((value) => value.trim()),
@@ -34,9 +36,10 @@ async function bootstrap() {
   const production = process.env.NODE_ENV === 'production';
   const configuredOrigins =
     process.env.CORS_ORIGINS ||
+    process.env.FRONTEND_URL ||
     (production
-      ? getRequiredEnv('FRONTEND_URL')
-      : 'http://localhost:3000,http://localhost:3001');
+      ? 'https://sublimepes.agendaclinte.com.br'
+      : 'http://localhost:3000');
   const corsOrigins = configuredOrigins.split(',').map((value) => {
     const url = new URL(value.trim());
     if (
@@ -80,21 +83,6 @@ async function bootstrap() {
     credentials: true,
   });
 
-  const uploadsPath = join(process.cwd(), 'uploads');
-
-  if (!existsSync(uploadsPath)) {
-    mkdirSync(uploadsPath, { recursive: true });
-  }
-
-  app.useStaticAssets(uploadsPath, {
-    prefix: '/uploads/',
-  });
-
-  const port = process.env.PORT || 3001;
-
-  await app.listen(port, '0.0.0.0');
-
-  console.log(`🚀 Backend rodando na porta ${port}`);
+  await app.init();
+  return app.getHttpAdapter().getInstance() as import('express').Express;
 }
-
-void bootstrap();

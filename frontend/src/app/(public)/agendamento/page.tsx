@@ -26,7 +26,7 @@ type LoggedCustomer = {
   phone: string;
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001';
+import { API_URL } from '@/services/api';
 
 export default function AgendamentoPage() {
   const [services, setServices] = useState<Service[]>([]);
@@ -248,6 +248,11 @@ export default function AgendamentoPage() {
     // ✅ VALIDAÇÃO: usa requiresImage em vez de nome do serviço
     const requiresImage = selectedServices.some((service) => service.requiresImage === true);
 
+    if (imageFile && imageFile.size > 4 * 1024 * 1024) {
+      setErrorMessage("A foto deve ter no máximo 4 MB.");
+      return;
+    }
+
     if (requiresImage && !imageFile) {
       setErrorMessage('Este serviço exige o envio de uma foto para análise.');
       return;
@@ -274,7 +279,7 @@ export default function AgendamentoPage() {
           throw new Error(result.message || 'Erro ao enviar imagem.');
         }
 
-        imageUrl = `${API_URL}${result.url}`;
+        imageUrl = new URL(API_URL + result.url, window.location.origin).href;
       }
 
       // Criar agendamento com a URL real da imagem
