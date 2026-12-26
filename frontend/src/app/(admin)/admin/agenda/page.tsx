@@ -17,6 +17,7 @@ import { UiToast } from '@/components/ui-toast';
 
 // ✅ TIPO CORRIGIDO com services[] e finalPrice
 type Appointment = {
+  contactPhone?: string | null;
   id: string;
   appointmentDate: string;
   startTime: string;
@@ -197,7 +198,7 @@ export default function AdminAgendaPage() {
           serviceName: serviceNames,
           startTime: appointment.startTime,
           dateLabel: formatDateLabel(appointment.appointmentDate),
-          phone: appointment.customer?.phone ?? 'Não informado',
+          phone: appointment.contactPhone ?? appointment.customer?.phone ?? 'Não informado',
           email: appointment.customer?.email ?? 'Não informado',
           priceLabel,
         },
@@ -463,7 +464,7 @@ export default function AdminAgendaPage() {
 
               <p className="text-sm text-[#8B735C]">
                 <strong>Telefone:</strong>{' '}
-                {selectedAppointment.customer?.phone ?? 'Não informado'}
+                {selectedAppointment.contactPhone ?? selectedAppointment.customer?.phone ?? 'Não informado'}
               </p>
 
               <p className="text-sm text-[#8B735C]">

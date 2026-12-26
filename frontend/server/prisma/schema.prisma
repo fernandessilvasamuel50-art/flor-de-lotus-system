@@ -64,6 +64,7 @@ model Appointment {
   endTime         String
   status          AppointmentStatus   @default(CONFIRMED)
   notes           String?
+  contactPhone    String?
   createdByAdmin  Boolean             @default(false)
   customer        Customer            @relation(fields: [customerId], references: [id])
   services        AppointmentService[]

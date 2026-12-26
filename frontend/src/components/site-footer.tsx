@@ -1,3 +1,4 @@
+import { Sprout } from '@/components/sprout';
 import Link from 'next/link';
 import { ArrowUpRight, MapPin, MessageCircle } from 'lucide-react';
 export const mapUrl =
@@ -34,7 +35,7 @@ export function SiteFooter() {
           </div>
         </div>
         <div className="bottomline">
-          <Link href="/admin/login">Administração</Link>
+          <Sprout />
           <span>
             © {new Date().getFullYear()} Sublime Pés · R &amp; S Systems
           </span>

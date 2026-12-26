@@ -1,4 +1,5 @@
 'use client';
+import { Sprout } from '@/components/sprout';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -29,7 +30,7 @@ export function SiteHeader() {
       <div className="wrap bar">
         <Link href="/" className="wordmark">
           <Image src="/logo.png" width={52} height={52} alt="" />
-          Sublime Pés
+          Sublime Pés <Sprout />
         </Link>
         <nav aria-label="Principal">
           {[

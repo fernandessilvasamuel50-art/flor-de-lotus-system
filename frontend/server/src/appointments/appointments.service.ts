@@ -172,6 +172,7 @@ export class AppointmentsService {
       return tx.appointment.create({
         data: {
           customerId: customer.id,
+          contactPhone: customerPhone,
           appointmentDate,
           startTime,
           endTime,
