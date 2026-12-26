@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, ChevronDown, MapPin, ArrowUpRight } from 'lucide-react';
-import { Treatments } from '@/components/treatments';
+import { ArrowRight, MapPin, ArrowUpRight } from 'lucide-react';
+
 import { mapUrl } from '@/components/site-footer';
 function Branch() {
   return (
@@ -46,9 +46,9 @@ export default function HomePage() {
               <Link className="cta" href="/agendamento">
                 Agendar agora <ArrowRight size={19} />
               </Link>
-              <a className="textlink" href="#servicos">
-                Ver serviços <ChevronDown size={16} />
-              </a>
+              <Link className="textlink" href="/sobre">
+                Sobre a Roseli
+              </Link>
             </div>
           </div>
           <div className="portrait">
@@ -91,19 +91,6 @@ export default function HomePage() {
           </a>
         </div>
       </div>
-      <Treatments />
-      <section className="visit">
-        <div className="wrap">
-          <h2>Primeira visita?</h2>
-          <p>
-            Se tem dúvidas sobre qual serviço marcar, fale com a Roseli antes de
-            escolher o horário.
-          </p>
-          <a className="cta" href="https://wa.me/351922296253">
-            Falar com a Roseli <ArrowUpRight size={18} />
-          </a>
-        </div>
-      </section>
     </main>
   );
 }
