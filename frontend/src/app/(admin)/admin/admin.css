@@ -1,0 +1,272 @@
+.studio {
+  font:
+    400 16px/1.5 'DM Sans Variable',
+    sans-serif;
+  color: #604737;
+  --display: 'Cormorant Garamond', Georgia, serif;
+  background: #f8f5f1;
+}
+.studio button {
+  cursor: pointer;
+}
+.studio :focus-visible {
+  outline: 3px solid #bc876e;
+  outline-offset: 3px;
+}
+.studio button:disabled {
+  opacity: 0.58;
+  cursor: not-allowed;
+}
+.studio h1,
+.studio h2:not(.fc-toolbar-title) {
+  font: 600 clamp(40px, 4.5vw, 63px)/1.02 var(--display);
+  letter-spacing: -0.045em;
+  color: #604737;
+}
+.studio h2:not(.fc-toolbar-title) {
+  font-size: 30px;
+  letter-spacing: -0.025em;
+}
+.studio :where(main, section, article, aside, div) {
+  min-width: 0;
+}
+.desk {
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  min-height: 100dvh;
+}
+.side {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  background: #604737;
+  color: #fff9f4;
+  padding: 32px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  z-index: 30;
+  overflow: auto;
+}
+.sideTop a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 600 28px/1 var(--display);
+  letter-spacing: -1px;
+  padding-left: 9px;
+}
+.sideTop img {
+  border-radius: 50%;
+}
+.sideTop button {
+  display: none;
+}
+.side nav {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+.side nav p,
+.dateLabel {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  font-weight: 600;
+}
+.side nav p {
+  color: #e0c8b8;
+  margin: 42px 14px 12px;
+}
+.side nav a,
+.side nav button,
+.dashHead a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  font-size: 15px;
+  border-radius: 11px;
+  transition: background 0.2s;
+}
+.side nav a:hover,
+.side nav button:hover {
+  background: #775b49;
+}
+.side nav a[aria-current] {
+  background: #f4e7d9;
+  color: #604737;
+  font-weight: 650;
+}
+.side nav svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 1.65;
+}
+.side nav b {
+  margin-left: auto;
+  border-radius: 24px;
+  padding: 0 7px;
+  background: #f7e5d1;
+  color: #604737;
+}
+.side .viewSite {
+  margin-top: auto;
+}
+.workspace {
+  width: 100%;
+  max-width: 1550px;
+  margin: 0 auto;
+  padding: clamp(24px, 3.5vw, 58px);
+}
+.studio .shadow-sm {
+  box-shadow: 0 5px 20px #64361705;
+}
+.studio [class*='rounded-[28px]'],
+.studio .rounded-3xl {
+  border-radius: 17px;
+}
+.studio [class*='bg-[#BFA58A]'] {
+  background: #795943;
+  color: white;
+}
+.studio [class*='text-[#A98C72]'],
+.studio [class*='text-[#8B735C]'] {
+  color: #795c4b;
+}
+.studio p.uppercase {
+  letter-spacing: 0.12em;
+  font-size: 11px;
+  font-weight: 650;
+}
+.dashHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dashHead a {
+  color: white;
+  background: #795943;
+  border-radius: 50px;
+  font-size: 14px;
+  padding: 12px 19px;
+}
+.dateLabel {
+  color: #925848;
+  margin-bottom: 9px;
+}
+.studio .kpis > div,
+.studio .finance > div {
+  padding: 20px;
+}
+.studio .kpis > div:first-child {
+  background: #f1e3d6;
+  border-color: #dfc8b4;
+}
+.studio .kpis > div h2 {
+  font:
+    500 38px/1 'DM Sans Variable',
+    sans-serif;
+}
+.finance > div {
+  overflow-wrap: anywhere;
+}
+.studio .fc {
+  --fc-button-bg-color: #795943;
+  --fc-button-border-color: #795943;
+  --fc-button-active-bg-color: #604737;
+  --fc-button-hover-bg-color: #604737;
+  --fc-today-bg-color: #fff2e7;
+  --fc-border-color: #eaded4;
+}
+.studio .fc-toolbar {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.studio .fc-toolbar-title {
+  font-size: 21px;
+  font-weight: 600;
+}
+.adminLogin > div {
+  background:
+    radial-gradient(ellipse at bottom left, #efddcc, transparent 58%), #fbf8f4;
+  padding-block: 42px;
+}
+.adminLogin form button {
+  background: #795943;
+}
+.adminLogin h1 {
+  font-size: 54px;
+}
+.adminLogin h1 + p {
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+@media (max-width: 1030px) {
+  .desk {
+    display: block;
+  }
+  .side {
+    height: auto;
+    overflow: visible;
+    padding: 14px 5%;
+  }
+  .sideTop {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .sideTop a {
+    padding: 0;
+  }
+  .sideTop img {
+    width: 38px;
+  }
+  .sideTop button {
+    display: block;
+    padding: 6px;
+  }
+  .side nav {
+    display: none;
+  }
+  .side nav.opened {
+    display: flex;
+    position: absolute;
+    inset: 100% 0 auto;
+    background: #604737;
+    max-height: calc(100dvh - 66px);
+    overflow: auto;
+    padding: 0 5% 18px;
+  }
+  .side nav p {
+    display: none;
+  }
+  .workspace {
+    padding: 28px 5%;
+  }
+}
+@media (max-width: 600px) {
+  .studio .kpis > div,
+  .studio .finance > div,
+  .studio .workspace .p-6 {
+    padding: 16px;
+  }
+  .studio .workspace p {
+    overflow-wrap: anywhere;
+  }
+  .studio .fc {
+    font-size: 12px;
+  }
+  .studio .fc .fc-toolbar {
+    align-items: start;
+    flex-direction: column;
+  }
+  .studio .workspace input,
+  .studio .workspace select {
+    max-width: 100%;
+    min-width: 0;
+  }
+}

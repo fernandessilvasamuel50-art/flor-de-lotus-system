@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import {ArrowUpRight} from 'lucide-react';
 
 import { useEffect, useState } from 'react';
 import { API_URL } from '@/services/api';
@@ -128,14 +130,9 @@ export default function AdminDashboardPage() {
   return (
     <main className="text-[#7A624D]">
       <div className="mb-8">
-        <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
-          Painel administrativo
-        </p>
-        <h1 className="text-4xl font-semibold">Dashboard do espaço</h1>
-        <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-          Visão rápida dos atendimentos, solicitações pendentes e indicadores
-          financeiros do espaço.
-        </p>
+<div className="dashHead"><div><p className="dateLabel">{new Intl.DateTimeFormat('pt-PT',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Lisbon'}).format(new Date())}</p>
+<h1>Visão geral</h1></div>
+<Link href="/admin/agenda">Abrir agenda <ArrowUpRight size={18}/></Link></div>
       </div>
 
       {errorMessage ? (
@@ -149,9 +146,9 @@ export default function AdminDashboardPage() {
           Carregando dashboard...
         </div>
       ) : (
-        <div className="grid gap-6 xl:grid-cols-[1.6fr_0.8fr]">
+        <div className="grid gap-6 2xl:grid-cols-[1.9fr_0.8fr]">
           <section className="space-y-6">
-            <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-4">
+            <div className="kpis grid gap-3 grid-cols-2 2xl:grid-cols-4">
               <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
                 <p className="text-sm uppercase tracking-[0.2em] text-[#A98C72]">
                   Hoje
@@ -201,7 +198,7 @@ export default function AdminDashboardPage() {
               </div>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="finance grid gap-3 md:grid-cols-3">
               <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
                 <p className="text-sm uppercase tracking-[0.2em] text-[#A98C72]">
                   Faturamento mês
@@ -238,7 +235,7 @@ export default function AdminDashboardPage() {
                 <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
                   Notificações
                 </p>
-                <h2 className="text-2xl font-semibold">Avisos do sistema</h2>
+                <h2 className="text-2xl font-semibold">Avisos</h2><Link className="text-sm underline" href="/admin/solicitacoes">Ver solicitações</Link>
               </div>
 
               {notifications.length === 0 ? (

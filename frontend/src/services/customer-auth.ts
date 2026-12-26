@@ -110,6 +110,11 @@ export async function getCustomerDashboard(token: string) {
     cache: 'no-store',
   });
 
+  if (response.status === 401) {
+    const error = new Error('Sessão expirada.');
+    error.name = 'SessionExpired';
+    throw error;
+  }
   const data = await response.json();
 
   if (!response.ok) {

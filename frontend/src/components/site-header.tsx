@@ -1,162 +1,91 @@
 'use client';
-
-/* eslint-disable react-hooks/set-state-in-effect */
-
 import Image from 'next/image';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-
-type CustomerData = {
-  id: string;
-  name: string;
-  email: string;
-  phone: string;
-};
+import { usePathname } from 'next/navigation';
+import { useState, useEffect } from 'react';
+import { CalendarDays, Menu, X, UserRound } from 'lucide-react';
 
 export function SiteHeader() {
-  const [customer, setCustomer] = useState<CustomerData | null>(null);
-
+  const path = usePathname();
+  const [open, setOpen] = useState(false);
+  const [signed, setSigned] = useState(false);
   useEffect(() => {
-    const storedCustomer = localStorage.getItem('customer_data');
-
-    if (!storedCustomer) {
-      setCustomer(null);
-      return;
-    }
-
-    try {
-      const parsedCustomer = JSON.parse(storedCustomer) as CustomerData;
-      setCustomer(parsedCustomer);
-    } catch {
-      localStorage.removeItem('customer_data');
-      localStorage.removeItem('customer_token');
-      setCustomer(null);
-    }
-  }, []);
-
+    const sync = () =>
+      setSigned(
+        Boolean(
+          localStorage.getItem('customer_token') &&
+          localStorage.getItem('customer_data'),
+        ),
+      );
+    const frame = requestAnimationFrame(sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('storage', sync);
+    };
+  }, [path]);
   return (
-    <header className="sticky top-0 z-50 border-b border-[#E8DDD1] bg-[#F8F5F1]/90 backdrop-blur">
-      <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6 sm:py-4">
-        <Link href="/" className="flex min-w-0 items-center gap-3">
-          <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-[#DCCDBE] bg-[#F3EEE8] sm:h-12 sm:w-12">
-            <Image
-              src="/logo.png"
-              alt="Sublime Pés"
-              fill
-              className="object-contain p"
-            />
-          </div>
-
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold tracking-[0.2em] text-[#A98C72] sm:text-sm">
-              SUBLIME PÉS
-            </p>
-            <p className="truncate text-[11px] text-[#8B735C] sm:text-xs">
-              Podologia, estética dos pés & bem-estar
-            </p>
-          </div>
+    <header
+      className="topbar"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setOpen(false);
+      }}
+    >
+      <div className="wrap bar">
+        <Link href="/" className="wordmark" onClick={() => setOpen(false)}>
+          <Image src="/logo.png" width={52} height={52} alt="" />
+          Sublime Pés
         </Link>
-
-        <nav className="hidden items-center gap-8 text-sm font-medium text-[#7A624D] md:flex">
-          <Link href="/" className="transition hover:text-[#A98C72]">
-            Início
-          </Link>
-          <Link href="/sobre" className="transition hover:text-[#A98C72]">
-            Sobre nós
-          </Link>
-          <Link href="/agendamento" className="transition hover:text-[#A98C72]">
-            Agendamento
-          </Link>
-        </nav>
-
-        <div className="flex items-center gap-2 sm:gap-3">
-          {customer ? (
-            <>
-              <Link
-                href="/cliente/painel"
-                className="hidden rounded-full bg-[#F8F5F1] px-4 py-2 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD] sm:inline-flex"
-              >
-                Minha conta
-              </Link>
-
-              <Link
-                href="/agendamento"
-                className="shrink-0 rounded-full bg-[#BFA58A] px-4 py-2 text-xs font-medium text-white transition hover:opacity-90 sm:px-5 sm:py-2.5 sm:text-sm"
-              >
-                Agendar
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                href="/cliente/login"
-                className="hidden rounded-full bg-[#F8F5F1] px-4 py-2 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD] sm:inline-flex"
-              >
-                Entrar
-              </Link>
-
-              <Link
-                href="/cliente/cadastro"
-                className="hidden rounded-full border border-[#BFA58A] px-4 py-2 text-sm font-medium text-[#7A624D] transition hover:bg-[#F1E7DD] sm:inline-flex"
-              >
-                Criar conta
-              </Link>
-
-              <Link
-                href="/agendamento"
-                className="shrink-0 rounded-full bg-[#BFA58A] px-4 py-2 text-xs font-medium text-white transition hover:opacity-90 sm:px-5 sm:py-2.5 sm:text-sm"
-              >
-                Agendar
-              </Link>
-            </>
-          )}
-        </div>
-      </div>
-
-      <div className="border-t border-[#E8DDD1] px-4 py-3 md:hidden">
-        <div className="mx-auto flex max-w-6xl flex-wrap gap-2">
-          <Link
-            href="/"
-            className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
-          >
-            Início
-          </Link>
-          <Link
-            href="/sobre"
-            className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
-          >
-            Sobre
-          </Link>
-          <Link
-            href="/agendamento"
-            className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
-          >
-            Agendamento
-          </Link>
-
-          {customer ? (
+        <nav
+          id="navigation"
+          className={open ? 'expanded' : ''}
+          aria-label="Principal"
+          onClick={() => setOpen(false)}
+        >
+          {[
+            ['/', 'Início'],
+            ['/#servicos', 'Serviços'],
+            ['/sobre', 'Sobre'],
+            ['#contactos', 'Contactos'],
+          ].map(([url, title]) => (
             <Link
-              href="/cliente/painel"
-              className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
+              key={url}
+              href={url}
+              aria-current={path === url ? 'page' : undefined}
             >
-              Minha conta
+              {title}
             </Link>
-          ) : (
-            <>
-              <Link
-                href="/cliente/login"
-                className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
-              >
-                Entrar
-              </Link>
-              <Link
-                href="/cliente/cadastro"
-                className="rounded-full bg-white px-4 py-2 text-sm ring-1 ring-[#E8DDD1]"
-              >
-                Criar conta
-              </Link>
-            </>
+          ))}
+        </nav>
+        <div className="tools">
+          <Link
+            className="profile"
+            aria-label={signed ? 'Minha conta' : 'Entrar'}
+            href={signed ? '/cliente/painel' : '/cliente/login'}
+            onClick={() => setOpen(false)}
+          >
+            <UserRound size={19} />
+            <span>{signed ? 'Minha conta' : 'Entrar'}</span>
+          </Link>
+          {path !== '/agendamento' && (
+            <Link
+              className="cta"
+              href="/agendamento"
+              onClick={() => setOpen(false)}
+            >
+              <CalendarDays size={17} />
+              Agendar
+            </Link>
           )}
+          <button
+            className="mobileMenu"
+            aria-label={open ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={open}
+            aria-controls="navigation"
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
       </div>
     </header>

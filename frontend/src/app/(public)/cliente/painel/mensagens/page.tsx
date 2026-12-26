@@ -1,4 +1,6 @@
 'use client';
+import Link from 'next/link';
+import {MessagesSquare} from 'lucide-react';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -137,7 +139,7 @@ export default function ClienteMensagensPage() {
           <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
             Atendimento online
           </p>
-          <h1 className="text-4xl font-semibold">Mensagens</h1>
+          <h1 className="text-4xl font-semibold">Mensagens</h1><Link className="textlink w-fit" href="/cliente/painel">Voltar à minha conta</Link>
           <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
             Converse com a Sublime Pés sobre seus atendimentos, dúvidas e
             orientações.
@@ -159,7 +161,7 @@ export default function ClienteMensagensPage() {
               </div>
             ) : messages.length === 0 ? (
               <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                <p className="text-4xl">💬</p>
+                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
                 <h3 className="mt-4 text-2xl font-semibold">
                   Nenhuma mensagem ainda
                 </h3>
