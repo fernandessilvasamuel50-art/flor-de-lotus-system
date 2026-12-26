@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { getCustomerDashboard, updateCustomerProfile } from '@/services/customer-auth';
+import {
+  getCustomerDashboard,
+  updateCustomerProfile,
+} from '@/services/customer-auth';
 import { getCustomerConversation } from '@/services/messages';
 
 type Customer = {
@@ -14,6 +17,7 @@ type Customer = {
 };
 
 type Appointment = {
+  originalId?: string | null;
   id: string;
   appointmentDate: string;
   startTime: string;
@@ -38,16 +42,7 @@ type DashboardData = {
   appointments: Appointment[];
 };
 
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
-
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
-}
-
+import { civilLabel as formatDate } from '@/services/clinic-date';
 function getStatusLabel(status: string) {
   if (status === 'PENDING') return 'Pendente';
   if (status === 'CONFIRMED') return 'Confirmado';
@@ -163,9 +158,7 @@ export default function ClientePainelPage() {
       }
     } catch (error) {
       const message =
-        error instanceof Error
-          ? error.message
-          : 'Erro ao atualizar os dados.';
+        error instanceof Error ? error.message : 'Erro ao atualizar os dados.';
       setProfileError(message);
     } finally {
       setSaving(false);
@@ -348,7 +341,9 @@ export default function ClientePainelPage() {
                   <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
                     Próximos agendamentos
                   </p>
-                  <h2 className="text-2xl font-semibold">Acompanhe seus horários</h2>
+                  <h2 className="text-2xl font-semibold">
+                    Acompanhe seus horários
+                  </h2>
                 </div>
 
                 {nextAppointments.length === 0 ? (
@@ -359,8 +354,10 @@ export default function ClientePainelPage() {
                   <div className="grid gap-4">
                     {nextAppointments.map((appointment) => {
                       const serviceNames =
-                        appointment.services?.map((item) => item.service?.name).filter(Boolean).join(', ') ||
-                        'Serviço';
+                        appointment.services
+                          ?.map((item) => item.service?.name)
+                          .filter(Boolean)
+                          .join(', ') || 'Serviço';
 
                       return (
                         <div
@@ -369,17 +366,30 @@ export default function ClientePainelPage() {
                         >
                           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                             <div>
-                              <p className="text-lg font-semibold">{serviceNames}</p>
+                              <p className="text-lg font-semibold">
+                                {serviceNames}
+                              </p>
                               <p className="mt-1 text-sm text-[#8B735C]">
-                                {formatDate(appointment.appointmentDate)} às{' '}
-                                {appointment.startTime}
+                                {appointment.originalId && 'Retorno · '}
+                                {formatDate(
+                                  appointment.appointmentDate,
+                                )} às {appointment.startTime}
                               </p>
 
-                              {appointment.estimatedMin != null || appointment.estimatedMax != null || appointment.evaluationNotes ? (
+                              {appointment.estimatedMin != null ||
+                              appointment.estimatedMax != null ||
+                              appointment.evaluationNotes ? (
                                 <div className="mt-3 rounded-2xl bg-[#F8F5F1] px-4 py-3 text-sm text-[#8B735C]">
-                                  <p><strong>Faixa estimada:</strong> {appointment.estimatedMin ?? '-'} € até {appointment.estimatedMax ?? '-'} €</p>
+                                  <p>
+                                    <strong>Faixa estimada:</strong>{' '}
+                                    {appointment.estimatedMin ?? '-'} € até{' '}
+                                    {appointment.estimatedMax ?? '-'} €
+                                  </p>
                                   {appointment.evaluationNotes ? (
-                                    <p className="mt-2"><strong>Parecer da clínica:</strong> {appointment.evaluationNotes}</p>
+                                    <p className="mt-2">
+                                      <strong>Parecer da clínica:</strong>{' '}
+                                      {appointment.evaluationNotes}
+                                    </p>
                                   ) : null}
                                 </div>
                               ) : null}
@@ -405,7 +415,9 @@ export default function ClientePainelPage() {
                   <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
                     Histórico
                   </p>
-                  <h2 className="text-2xl font-semibold">Atendimentos anteriores</h2>
+                  <h2 className="text-2xl font-semibold">
+                    Atendimentos anteriores
+                  </h2>
                 </div>
 
                 {historyAppointments.length === 0 ? (
@@ -416,8 +428,10 @@ export default function ClientePainelPage() {
                   <div className="grid gap-4">
                     {historyAppointments.map((appointment) => {
                       const serviceNames =
-                        appointment.services?.map((item) => item.service?.name).filter(Boolean).join(', ') ||
-                        'Serviço';
+                        appointment.services
+                          ?.map((item) => item.service?.name)
+                          .filter(Boolean)
+                          .join(', ') || 'Serviço';
 
                       return (
                         <div
@@ -426,17 +440,30 @@ export default function ClientePainelPage() {
                         >
                           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                             <div>
-                              <p className="text-lg font-semibold">{serviceNames}</p>
+                              <p className="text-lg font-semibold">
+                                {serviceNames}
+                              </p>
                               <p className="mt-1 text-sm text-[#8B735C]">
-                                {formatDate(appointment.appointmentDate)} às{' '}
-                                {appointment.startTime}
+                                {appointment.originalId && 'Retorno · '}
+                                {formatDate(
+                                  appointment.appointmentDate,
+                                )} às {appointment.startTime}
                               </p>
 
-                              {appointment.estimatedMin != null || appointment.estimatedMax != null || appointment.evaluationNotes ? (
+                              {appointment.estimatedMin != null ||
+                              appointment.estimatedMax != null ||
+                              appointment.evaluationNotes ? (
                                 <div className="mt-3 rounded-2xl bg-[#F8F5F1] px-4 py-3 text-sm text-[#8B735C]">
-                                  <p><strong>Faixa estimada:</strong> {appointment.estimatedMin ?? '-'} € até {appointment.estimatedMax ?? '-'} €</p>
+                                  <p>
+                                    <strong>Faixa estimada:</strong>{' '}
+                                    {appointment.estimatedMin ?? '-'} € até{' '}
+                                    {appointment.estimatedMax ?? '-'} €
+                                  </p>
                                   {appointment.evaluationNotes ? (
-                                    <p className="mt-2"><strong>Parecer da clínica:</strong> {appointment.evaluationNotes}</p>
+                                    <p className="mt-2">
+                                      <strong>Parecer da clínica:</strong>{' '}
+                                      {appointment.evaluationNotes}
+                                    </p>
                                   ) : null}
                                 </div>
                               ) : null}

@@ -1,9 +1,11 @@
 import {
   CompleteAppointmentDto,
+  ReturnDto,
   RescheduleAppointmentDto,
 } from './dto/update-appointment.dto';
 import { Access } from '../common/security/access';
 import {
+  Query,
   Body,
   Controller,
   Get,
@@ -31,8 +33,8 @@ export class AppointmentsController {
   }
 
   @Get('dashboard/stats')
-  async getDashboardStats() {
-    return this.appointmentsService.getDashboardStats();
+  async getDashboardStats(@Query('date') date?: string) {
+    return this.appointmentsService.getDashboardStats(date);
   }
 
   @Get('dashboard/today-schedule')
@@ -70,6 +72,17 @@ export class AppointmentsController {
     }
 
     return this.appointmentsService.create(data, authenticatedCustomerId);
+  }
+
+  @Access('admin')
+  @Post(':id/return')
+  bookReturn(@Param('id') id: string, @Body() body: ReturnDto) {
+    return this.appointmentsService.bookReturn(id, body);
+  }
+  @Access('admin')
+  @Patch(':id/price')
+  correct(@Param('id') id: string, @Body() body: CompleteAppointmentDto) {
+    return this.appointmentsService.correct(id, body.finalPrice);
   }
 
   @Patch(':id/confirm')

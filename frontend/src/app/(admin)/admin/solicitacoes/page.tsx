@@ -1,10 +1,10 @@
 'use client';
+import { VisitActions } from '@/components/visit-actions';
 
 import { useEffect, useMemo, useState } from 'react';
 import { API_URL } from '@/services/api';
 import {
   cancelAppointment,
-  completeAppointment,
   confirmAppointment,
   deleteAppointment,
   markNoShow,
@@ -15,6 +15,9 @@ import { ConfirmModal } from '@/components/confirm-modal';
 import { UiToast } from '@/components/ui-toast';
 
 type Appointment = {
+  originalId?: string | null;
+  internalNote?: string | null;
+  customerId?: string;
   contactPhone?: string | null;
   id: string;
   appointmentDate: string;
@@ -49,16 +52,7 @@ type StatusFilter =
   | 'CANCELLED'
   | 'NO_SHOW';
 
-function formatDate(dateString: string) {
-  const date = new Date(dateString);
-
-  return new Intl.DateTimeFormat('pt-BR', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-  }).format(date);
-}
-
+import { civilLabel as formatDate } from '@/services/clinic-date';
 function getStatusLabel(status: string) {
   if (status === 'PENDING') return 'Pendente';
   if (status === 'CONFIRMED') return 'Confirmado';
@@ -108,15 +102,13 @@ export default function SolicitacoesPage() {
 
   // Estados para análise
   const [analysisOpen, setAnalysisOpen] = useState(false);
-  const [analysisAppointment, setAnalysisAppointment] = useState<Appointment | null>(null);
+  const [analysisAppointment, setAnalysisAppointment] =
+    useState<Appointment | null>(null);
   const [estimatedMin, setEstimatedMin] = useState('');
   const [estimatedMax, setEstimatedMax] = useState('');
   const [evaluationNotes, setEvaluationNotes] = useState('');
 
   // Estados para valor final
-  const [showFinalPriceModal, setShowFinalPriceModal] = useState(false);
-  const [pendingCompleteId, setPendingCompleteId] = useState<string | null>(null);
-  const [finalPriceInput, setFinalPriceInput] = useState('');
 
   // ✅ NOVOS ESTADOS PARA PREVIEW DE IMAGEM
   const [imagePreviewOpen, setImagePreviewOpen] = useState(false);
@@ -160,7 +152,9 @@ export default function SolicitacoesPage() {
       setLoading(true);
 
       const res = await fetch(`${API_URL}/appointments`, {
-        headers: { Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}` },
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('admin_token') || ''}`,
+        },
         cache: 'no-store',
       });
 
@@ -172,7 +166,9 @@ export default function SolicitacoesPage() {
       setAppointments(data);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Erro ao carregar atendimentos.';
+        error instanceof Error
+          ? error.message
+          : 'Erro ao carregar atendimentos.';
       setErrorMessage(message);
     } finally {
       setLoading(false);
@@ -180,7 +176,9 @@ export default function SolicitacoesPage() {
   }
 
   useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => { void loadData(); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadData();
+    });
     return () => cancelAnimationFrame(initialLoad);
   }, []);
 
@@ -189,81 +187,19 @@ export default function SolicitacoesPage() {
   }, [appointments, activeFilter]);
 
   // ✅ FUNÇÃO: verifica se precisa de valor final
-  function requiresFinalPrice(appointment: Appointment): boolean {
-    return appointment.services?.some((item) => {
-      const service = item.service;
-      return service && service.price == null;
-    }) ?? false;
-  }
-
-  // ✅ FUNÇÃO: inicia conclusão com verificação de valor
-  function initiateComplete(appointment: Appointment) {
-    if (requiresFinalPrice(appointment)) {
-      setPendingCompleteId(appointment.id);
-      setFinalPriceInput('');
-      setShowFinalPriceModal(true);
-    } else {
-      openConfirmModal(
-        'Concluir atendimento',
-        'Deseja marcar este atendimento como concluído?',
-        async () => {
-          try {
-            setModalLoading(true);
-            await completeAppointment(appointment.id);
-            setModalOpen(false);
-            showToast('Atendimento concluído com sucesso.', 'success');
-            await loadData();
-          } catch {
-            showToast('Erro ao concluir atendimento.', 'error');
-          } finally {
-            setModalLoading(false);
-          }
-        },
-      );
-    }
-  }
-
-  // ✅ FUNÇÃO: conclui com valor final
-  async function handleCompleteWithPrice() {
-    if (!pendingCompleteId) return;
-
-    const value = finalPriceInput.trim();
-    const finalPrice = value ? Number(value.replace(',', '.')) : undefined;
-
-    if (value && Number.isNaN(finalPrice)) {
-      showToast('Informe um valor válido.', 'error');
-      return;
-    }
-
-    setShowFinalPriceModal(false);
-    setModalLoading(true);
-
-    try {
-      await completeAppointment(pendingCompleteId, finalPrice);
-      setPendingCompleteId(null);
-      setFinalPriceInput('');
-      showToast('Atendimento concluído com sucesso.', 'success');
-      await loadData();
-    } catch {
-      showToast('Erro ao concluir atendimento.', 'error');
-    } finally {
-      setModalLoading(false);
-    }
-  }
-
   async function handleConfirm(id: string) {
     openConfirmModal(
-      'Confirmar solicitação',
-      'Deseja realmente confirmar esta solicitação de agendamento?',
+      'Confirmar pedido',
+      'Deseja realmente confirmar este pedido de agendamento?',
       async () => {
         try {
           setModalLoading(true);
           await confirmAppointment(id);
           setModalOpen(false);
-          showToast('Solicitação confirmada com sucesso.', 'success');
+          showToast('Pedido confirmada com sucesso.', 'success');
           await loadData();
         } catch {
-          showToast('Erro ao confirmar solicitação.', 'error');
+          showToast('Erro ao confirmar pedido.', 'error');
         } finally {
           setModalLoading(false);
         }
@@ -313,7 +249,7 @@ export default function SolicitacoesPage() {
 
   async function handleDelete(id: string) {
     openConfirmModal(
-      'Excluir agendamento',
+      'Eliminar agendamento',
       'Deseja realmente excluir este agendamento? Essa ação não poderá ser desfeita.',
       async () => {
         try {
@@ -338,7 +274,7 @@ export default function SolicitacoesPage() {
     }
 
     openConfirmModal(
-      'Salvar reagendamento',
+      'Guardar reagendamento',
       `Deseja reagendar este atendimento para ${newDate} às ${newTime}?`,
       async () => {
         try {
@@ -434,13 +370,6 @@ export default function SolicitacoesPage() {
       return (
         <>
           <button
-            onClick={() => initiateComplete(appointment)}
-            className="rounded-full bg-[#A98C72] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-          >
-            Concluir atendimento
-          </button>
-
-          <button
             onClick={() => handleNoShow(appointment.id)}
             className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
           >
@@ -473,7 +402,7 @@ export default function SolicitacoesPage() {
         onClick={() => handleDelete(appointment.id)}
         className="rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E7D6C7]"
       >
-        Excluir
+        Eliminar
       </button>
     );
   }
@@ -482,11 +411,11 @@ export default function SolicitacoesPage() {
     <main className="text-[#7A624D]">
       <div className="mb-10">
         <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
-          Solicitações
+          Pedidos
         </p>
         <h1 className="text-4xl font-semibold">Central de atendimentos</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-          Gerencie solicitações pendentes, confirmadas, reagendadas, concluídas,
+          Gerencie pedidos pendentes, confirmadas, reagendadas, concluídas,
           canceladas e não comparecimentos.
         </p>
       </div>
@@ -522,7 +451,7 @@ export default function SolicitacoesPage() {
 
       {loading ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
-          Carregando atendimentos...
+          A carregar atendimentos...
         </div>
       ) : filteredAppointments.length === 0 ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
@@ -532,7 +461,7 @@ export default function SolicitacoesPage() {
         <div className="grid gap-6">
           {filteredAppointments.map((appointment) => {
             const needsAnalysis = appointment.services?.some(
-              (item) => item.service?.price == null
+              (item) => item.service?.price == null,
             );
 
             return (
@@ -564,7 +493,9 @@ export default function SolicitacoesPage() {
                     <div className="space-y-2 text-sm text-[#8B735C]">
                       <p>
                         <strong>Telefone:</strong>{' '}
-                        {appointment.contactPhone ?? appointment.customer?.phone ?? 'Não informado'}
+                        {appointment.contactPhone ??
+                          appointment.customer?.phone ??
+                          'Não informado'}
                       </p>
                       <p>
                         <strong>Email:</strong>{' '}
@@ -587,21 +518,18 @@ export default function SolicitacoesPage() {
 
                       {/* Preço */}
                       <p>
-                        <strong>Preço:</strong>{' '}
+                        <strong>Valor cobrado:</strong>{' '}
                         {appointment.finalPrice != null
                           ? `${appointment.finalPrice} €`
-                          : appointment.services?.length
-                          ? `${appointment.services.reduce((total, item) => {
-                              return total + Number(item.service?.price ?? 0);
-                            }, 0)} €`
-                          : 'Por avaliação'}
+                          : 'Não registado'}
                       </p>
 
                       {/* Estimativa */}
                       {appointment.estimatedMin != null && (
                         <p>
                           <strong>Estimativa:</strong>{' '}
-                          {appointment.estimatedMin} € até {appointment.estimatedMax} €
+                          {appointment.estimatedMin} € até{' '}
+                          {appointment.estimatedMax} €
                         </p>
                       )}
 
@@ -632,38 +560,46 @@ export default function SolicitacoesPage() {
                       {/* Observações do cliente */}
                       {appointment.notes && (
                         <p className="mt-2 text-sm">
-                          <strong>Observação do cliente:</strong> {appointment.notes}
+                          <strong>Observação do cliente:</strong>{' '}
+                          {appointment.notes}
                         </p>
                       )}
                     </div>
                   </div>
 
                   <div className="flex flex-wrap gap-3">
+                    <VisitActions visit={appointment} done={loadData} />
                     {renderActions(appointment)}
                   </div>
                 </div>
 
                 {rescheduleId === appointment.id ? (
                   <div className="mt-6 grid gap-4 rounded-3xl bg-[#FBF8F4] p-5 md:grid-cols-3">
-                    <input
-                      type="date"
-                      value={newDate}
-                      onChange={(e) => setNewDate(e.target.value)}
-                      className="rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                    />
+                    <label>
+                      Data
+                      <input
+                        type="date"
+                        value={newDate}
+                        onChange={(e) => setNewDate(e.target.value)}
+                        className="block w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      />
+                    </label>
 
-                    <input
-                      type="time"
-                      value={newTime}
-                      onChange={(e) => setNewTime(e.target.value)}
-                      className="rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                    />
+                    <label>
+                      Hora de Lisboa
+                      <input
+                        type="time"
+                        value={newTime}
+                        onChange={(e) => setNewTime(e.target.value)}
+                        className="block w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      />
+                    </label>
 
                     <button
                       onClick={() => handleReschedule(appointment.id)}
                       className="rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90"
                     >
-                      Salvar reagendamento
+                      Guardar reagendamento
                     </button>
                   </div>
                 ) : null}
@@ -673,48 +609,6 @@ export default function SolicitacoesPage() {
         </div>
       )}
 
-      {/* Modal de valor final */}
-      {showFinalPriceModal && (
-        <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/30 px-4">
-          <div className="w-full max-w-md rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-xl">
-            <h3 className="text-xl font-semibold mb-4">Informar valor final</h3>
-            <p className="text-sm text-[#8B735C] mb-4">
-              Este serviço não possui preço definido. Informe o valor cobrado:
-            </p>
-
-            <input
-              type="text"
-              value={finalPriceInput}
-              onChange={(e) => setFinalPriceInput(e.target.value)}
-              placeholder="Ex: 50.00"
-              className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 mb-4"
-              autoFocus
-            />
-
-            <div className="flex gap-3">
-              <button
-                onClick={handleCompleteWithPrice}
-                disabled={modalLoading}
-                className="flex-1 rounded-full bg-[#BFA58A] px-5 py-2.5 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
-              >
-                {modalLoading ? 'Concluindo...' : 'Concluir'}
-              </button>
-
-              <button
-                onClick={() => {
-                  setShowFinalPriceModal(false);
-                  setPendingCompleteId(null);
-                }}
-                className="flex-1 rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
-              >
-                Cancelar
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* ✅ NOVO MODAL DE ANÁLISE COMPLETO */}
       {analysisOpen && analysisAppointment && (
         <div className="fixed inset-0 z-[120] flex items-center justify-center bg-black/30 px-4">
           <div className="w-full max-w-4xl rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-xl">
@@ -724,7 +618,8 @@ export default function SolicitacoesPage() {
                   Análise do atendimento
                 </h3>
                 <p className="mt-1 text-sm text-[#8B735C]">
-                  Veja a imagem, a observação do cliente e registre a análise da clínica.
+                  Veja a imagem, a observação do cliente e registre a análise da
+                  clínica.
                 </p>
               </div>
 
@@ -754,7 +649,9 @@ export default function SolicitacoesPage() {
 
                   <p>
                     <strong>Telefone:</strong>{' '}
-                    {analysisAppointment.contactPhone ?? analysisAppointment.customer?.phone ?? 'Não informado'}
+                    {analysisAppointment.contactPhone ??
+                      analysisAppointment.customer?.phone ??
+                      'Não informado'}
                   </p>
 
                   <p>
@@ -879,7 +776,7 @@ export default function SolicitacoesPage() {
                     disabled={modalLoading}
                     className="flex-1 rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:opacity-60"
                   >
-                    {modalLoading ? 'Salvando...' : 'Salvar análise'}
+                    {modalLoading ? 'A guardar...' : 'Guardar análise'}
                   </button>
 
                   <button

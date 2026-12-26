@@ -9,7 +9,12 @@ function getRedirectPath(fallback: string) {
 
   const redirect = new URLSearchParams(window.location.search).get('redirect');
 
-  if (!redirect || !['/agendamento','/cliente/painel','/cliente/painel/mensagens'].includes(redirect.split('?')[0])) {
+  if (
+    !redirect ||
+    !['/agendamento', '/cliente/painel', '/cliente/painel/mensagens'].includes(
+      redirect.split('?')[0],
+    )
+  ) {
     return fallback;
   }
 
@@ -37,7 +42,7 @@ export default function CadastroClientePage() {
     }
 
     if (password.length < 8) {
-      setErrorMessage('A senha precisa ter pelo menos 8 caracteres.');
+      setErrorMessage('A palavra-passe precisa ter pelo menos 8 caracteres.');
       return;
     }
 
@@ -84,48 +89,84 @@ export default function CadastroClientePage() {
         ) : null}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} autoComplete="off" tabIndex={-1} aria-hidden="true" className="absolute -left-[10000px] h-px w-px" />
           <input
-            type="text"
-            aria-label="Seu nome" autoComplete="name" required placeholder="Seu nome"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+            name="website"
+            value={website}
+            onChange={(event) => setWebsite(event.target.value)}
+            autoComplete="off"
+            tabIndex={-1}
+            aria-hidden="true"
+            className="absolute -left-[10000px] h-px w-px"
           />
+          <label className="block">
+            Nome
+            <input
+              type="text"
+              autoComplete="name"
+              required
+              placeholder="Seu nome"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+            />
+          </label>
 
-          <input
-            type="email"
-            aria-label="Seu email" autoComplete="email" required placeholder="Seu email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-          />
+          <label className="block">
+            E-mail
+            <input
+              type="email"
+              autoComplete="email"
+              required
+              placeholder="Seu email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+            />
+          </label>
 
-          <input
-            type="text"
-            aria-label="Seu telefone" autoComplete="tel" required placeholder="Seu telefone"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-          />
+          <label className="block">
+            Telefone
+            <input
+              type="text"
+              autoComplete="tel"
+              required
+              placeholder="Seu telefone"
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+            />
+          </label>
 
-          <input
-            type="password" minLength={8} maxLength={72}
-            aria-label="Sua senha" autoComplete="new-password" required placeholder="Senha (mínimo de 8 caracteres)"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-          />
+          <label className="block">
+            Palavra-passe
+            <input
+              type="password"
+              minLength={8}
+              maxLength={72}
+              autoComplete="new-password"
+              required
+              placeholder="Palavra-passe (mínimo de 8 caracteres)"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+            />
+          </label>
 
           <button
             type="submit"
             disabled={loading}
             className="w-full rounded-full bg-[#BFA58A] px-6 py-3 text-white transition hover:opacity-90 disabled:opacity-60"
           >
-            {loading ? 'Criando conta...' : 'Criar conta'}
+            {loading ? 'A criar conta…' : 'Criar conta'}
           </button>
         </form>
- <button type="button" className="underline mt-6 text-sm" onClick={()=>router.push('/cliente/login'+window.location.search)}>Já tem conta? Entrar</button>
+        <button
+          type="button"
+          className="underline mt-6 text-sm"
+          onClick={() => router.push('/cliente/login' + window.location.search)}
+        >
+          Já tem conta? Entrar
+        </button>
       </div>
     </main>
   );

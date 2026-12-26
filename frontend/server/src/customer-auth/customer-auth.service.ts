@@ -117,6 +117,7 @@ export class CustomerAuthService {
     }
 
     const appointments = await this.prisma.appointment.findMany({
+      omit: { internalNote: true },
       where: {
         customerId,
       },

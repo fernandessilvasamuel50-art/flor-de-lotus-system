@@ -57,7 +57,9 @@ export default function AgendamentoPage() {
   const [retry, setRetry] = useState(0);
   const [today, setToday] = useState('');
   const needsPhoto = services.some(
-    (s) => s.requiresImage && selectedServiceIds.includes(s.id),
+    (s) =>
+      (s.requiresImage || /^spa dos pés$/i.test(s.name.trim())) &&
+      selectedServiceIds.includes(s.id),
   );
   const [successModalOpen, setSuccessModalOpen] = useState(false);
 
@@ -293,7 +295,7 @@ export default function AgendamentoPage() {
       // UPLOAD REAL
       let imageUrl = '';
 
-      if (requiresImage && imageFile) {
+      if (needsPhoto && imageFile) {
         const formData = new FormData();
         formData.append('file', imageFile);
 
@@ -321,7 +323,7 @@ export default function AgendamentoPage() {
           customerPhone: finalCustomerPhone,
           customerEmail: finalCustomerEmail,
           imageUrl,
-          notes: requiresImage ? notes : '',
+          notes: needsPhoto ? notes : '',
           website,
         },
         !scheduleForAnotherPerson,
@@ -613,7 +615,11 @@ export default function AgendamentoPage() {
                 {needsPhoto && (
                   <>
                     <label className="field">
-                      Foto para avaliação · até 4 MB
+                      Fotografia para avaliação{' '}
+                      {selectedServices.some((s) => s.requiresImage)
+                        ? '(obrigatória)'
+                        : '(opcional)'}{' '}
+                      · até 4 MB
                       <input
                         type="file"
                         accept="image/jpeg,image/png,image/webp"

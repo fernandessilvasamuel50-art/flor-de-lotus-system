@@ -147,7 +147,10 @@ export async function getAdminConversation(conversationId: string) {
   );
 }
 
-export async function sendAdminMessage(conversationId: string, content: string) {
+export async function sendAdminMessage(
+  conversationId: string,
+  content: string,
+) {
   const response = await fetch(
     `${API_URL}/messages/admin/conversations/${conversationId}`,
     {
@@ -160,12 +163,16 @@ export async function sendAdminMessage(conversationId: string, content: string) 
   return parseResponse<ChatMessage>(response, 'Erro ao enviar resposta.');
 }
 
-export async function markAdminConversationAsRead(conversationId: string) {
+export async function markAdminConversationAsRead(
+  conversationId: string,
+  ids: string[],
+) {
   const response = await fetch(
     `${API_URL}/messages/admin/conversations/${conversationId}/read`,
     {
       method: 'PATCH',
-      headers: adminHeaders(),
+      headers: adminHeaders(true),
+      body: JSON.stringify({ ids }),
     },
   );
 

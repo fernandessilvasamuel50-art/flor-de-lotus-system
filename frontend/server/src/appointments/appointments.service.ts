@@ -1,3 +1,6 @@
+import { report } from './report';
+import { clinicDate, clinicTime, dayKey, assertSlot, podology } from './clinic';
+import { ReturnDto } from './dto/update-appointment.dto';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import type { Customer } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
@@ -82,38 +85,21 @@ export class AppointmentsService {
         throw new BadRequestException('Um ou mais serviços são inválidos.');
       }
 
+      if (services.some((service) => service.requiresImage) && !imageUrl)
+        throw new BadRequestException(
+          'É necessária uma fotografia para este serviço.',
+        );
       const totalDuration = services.reduce(
         (total, service) => total + service.durationMinutes,
         0,
       );
 
-      const appointmentDate = new Date(`${date}T00:00:00`);
-
-      const endTime = this.calculateEndTime(startTime, totalDuration);
-
-      const existingAppointments = await tx.appointment.findMany({
-        where: {
-          appointmentDate,
-          status: {
-            in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'],
-          },
-        },
-      });
-
-      const hasConflict = existingAppointments.some((appointment) =>
-        this.timeRangesOverlap(
-          startTime,
-          endTime,
-          appointment.startTime,
-          appointment.endTime,
-        ),
+      const { appointmentDate, endTime } = await assertSlot(
+        tx,
+        date,
+        startTime,
+        totalDuration,
       );
-
-      if (hasConflict) {
-        throw new BadRequestException(
-          'Este horário não está disponível para a combinação de serviços selecionada.',
-        );
-      }
 
       // BLOCO DE RESOLUÇÃO DO CLIENTE
       let customer: Customer;
@@ -238,7 +224,7 @@ export class AppointmentsService {
   // ✅ CONFIRM com e-mail (com verificação de e-mail)
   async confirm(id: string) {
     const appointment = await this.prisma.appointment.update({
-      where: { id },
+      where: { id, status: { in: ['PENDING'] } },
       data: {
         status: 'CONFIRMED',
       },
@@ -254,8 +240,10 @@ export class AppointmentsService {
       },
     });
 
-    const formattedDate =
-      appointment.appointmentDate.toLocaleDateString('pt-BR');
+    const formattedDate = appointment.appointmentDate.toLocaleDateString(
+      'pt-PT',
+      { timeZone: 'UTC' },
+    );
 
     // ✅ Verificar se o cliente tem e-mail antes de enviar
     if (appointment.customer.email) {
@@ -279,7 +267,7 @@ export class AppointmentsService {
   // ✅ CANCEL com e-mail (com verificação de e-mail)
   async cancel(id: string) {
     const appointment = await this.prisma.appointment.update({
-      where: { id },
+      where: { id, status: { in: ['CONFIRMED', 'RESCHEDULED', 'PENDING'] } },
       data: {
         status: 'CANCELLED',
       },
@@ -295,8 +283,10 @@ export class AppointmentsService {
       },
     });
 
-    const formattedDate =
-      appointment.appointmentDate.toLocaleDateString('pt-BR');
+    const formattedDate = appointment.appointmentDate.toLocaleDateString(
+      'pt-PT',
+      { timeZone: 'UTC' },
+    );
 
     // ✅ Verificar se o cliente tem e-mail antes de enviar
     if (appointment.customer.email) {
@@ -317,9 +307,79 @@ export class AppointmentsService {
     return appointment;
   }
 
+  async bookReturn(id: string, data: ReturnDto) {
+    const { date, startTime, customerId, internalNote } = data;
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${date}))::text`;
+      await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id=${id} FOR UPDATE`;
+      const original = await tx.appointment.findUnique({
+        where: { id },
+        include: { services: { include: { service: true } } },
+      });
+      const services =
+        original?.services.filter(
+          (i) => podology(i.service.name) && i.service.active,
+        ) ?? [];
+      if (
+        !original ||
+        original.customerId !== customerId ||
+        original.status !== 'COMPLETED' ||
+        !services.length ||
+        date + 'T' + startTime <=
+          dayKey(original.appointmentDate) + 'T' + original.startTime
+      )
+        throw new BadRequestException(
+          'O retorno exige uma consulta de podologia concluída do mesmo cliente e uma data posterior.',
+        );
+      if (
+        await tx.appointment.findFirst({
+          where: {
+            originalId: id,
+            status: { in: ['CONFIRMED', 'PENDING', 'RESCHEDULED'] },
+          },
+        })
+      )
+        throw new BadRequestException(
+          'Já existe um retorno ativo para esta consulta.',
+        );
+      const slot = await assertSlot(
+        tx,
+        date,
+        startTime,
+        services.reduce((n, i) => n + i.service.durationMinutes, 0),
+      );
+      return tx.appointment.create({
+        data: {
+          ...slot,
+          originalId: id,
+          customerId,
+          internalNote: internalNote?.trim() || null,
+          contactPhone: original.contactPhone,
+          createdByAdmin: true,
+          status: 'CONFIRMED',
+          services: {
+            create: services.map((i) => ({ serviceId: i.serviceId })),
+          },
+        },
+        select: { id: true },
+      });
+    });
+  }
+  async correct(id: string, finalPrice?: number) {
+    const result = await this.prisma.appointment.updateMany({
+      where: { id, status: 'COMPLETED' },
+      data: { finalPrice: finalPrice ?? null },
+    });
+    if (!result.count)
+      throw new BadRequestException(
+        'Só pode alterar o valor de uma marcação concluída.',
+      );
+    return result;
+  }
+
   async completeAppointment(id: string, finalPrice?: number) {
     return this.prisma.appointment.update({
-      where: { id },
+      where: { id, status: { in: ['CONFIRMED', 'RESCHEDULED'] } },
       data: {
         status: 'COMPLETED',
         finalPrice: finalPrice ?? null,
@@ -340,7 +400,7 @@ export class AppointmentsService {
   // ✅ MARK NO SHOW com e-mail (com verificação de e-mail)
   async markNoShow(id: string) {
     const appointment = await this.prisma.appointment.update({
-      where: { id },
+      where: { id, status: { in: ['CONFIRMED', 'RESCHEDULED'] } },
       data: {
         status: 'NO_SHOW',
       },
@@ -356,8 +416,10 @@ export class AppointmentsService {
       },
     });
 
-    const formattedDate =
-      appointment.appointmentDate.toLocaleDateString('pt-BR');
+    const formattedDate = appointment.appointmentDate.toLocaleDateString(
+      'pt-PT',
+      { timeZone: 'UTC' },
+    );
 
     // ✅ Verificar se o cliente tem e-mail antes de enviar
     if (appointment.customer.email) {
@@ -386,78 +448,48 @@ export class AppointmentsService {
 
   // ✅ RESCHEDULE com e-mail (com verificação de e-mail)
   async reschedule(id: string, date: string, startTime: string) {
-    const appointment = await this.prisma.appointment.findUnique({
-      where: { id },
-      include: {
-        customer: {
-          select: { id: true, name: true, email: true, phone: true },
-        },
-        services: {
-          include: {
-            service: true,
+    const updatedAppointment = await this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${date}))::text`;
+      await tx.$queryRaw`SELECT id FROM "Appointment" WHERE id=${id} FOR UPDATE`;
+      const appointment = await tx.appointment.findUnique({
+        where: { id },
+        include: { services: { include: { service: true } }, original: true },
+      });
+      if (
+        !appointment ||
+        !['PENDING', 'CONFIRMED', 'RESCHEDULED'].includes(appointment.status)
+      )
+        throw new BadRequestException('A marcação já não pode ser alterada.');
+      if (
+        appointment.original &&
+        date + 'T' + startTime <=
+          dayKey(appointment.original.appointmentDate) +
+            'T' +
+            appointment.original.startTime
+      )
+        throw new BadRequestException(
+          'O retorno deve ser posterior à consulta original.',
+        );
+      const duration = appointment.services.reduce(
+        (n, i) => n + i.service.durationMinutes,
+        0,
+      );
+      const slot = await assertSlot(tx, date, startTime, duration, id);
+      return tx.appointment.update({
+        where: { id },
+        data: { ...slot, status: 'RESCHEDULED' },
+        include: {
+          customer: {
+            select: { id: true, name: true, email: true, phone: true },
           },
+          services: { include: { service: true } },
         },
-      },
+      });
     });
-
-    if (!appointment) {
-      throw new BadRequestException('Agendamento não encontrado.');
-    }
-
-    const appointmentDate = new Date(`${date}T00:00:00`);
-
-    const totalDuration = appointment.services.reduce(
-      (total, item) => total + item.service.durationMinutes,
-      0,
+    const formattedDate = updatedAppointment.appointmentDate.toLocaleDateString(
+      'pt-PT',
+      { timeZone: 'UTC' },
     );
-
-    const endTime = this.calculateEndTime(startTime, totalDuration);
-
-    const existingAppointments = await this.prisma.appointment.findMany({
-      where: {
-        id: { not: id },
-        appointmentDate,
-        status: {
-          in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'],
-        },
-      },
-    });
-
-    const hasConflict = existingAppointments.some((existingAppointment) =>
-      this.timeRangesOverlap(
-        startTime,
-        endTime,
-        existingAppointment.startTime,
-        existingAppointment.endTime,
-      ),
-    );
-
-    if (hasConflict) {
-      throw new BadRequestException('Este horário já está ocupado.');
-    }
-
-    const updatedAppointment = await this.prisma.appointment.update({
-      where: { id },
-      data: {
-        appointmentDate,
-        startTime,
-        endTime,
-        status: 'RESCHEDULED',
-      },
-      include: {
-        customer: {
-          select: { id: true, name: true, email: true, phone: true },
-        },
-        services: {
-          include: {
-            service: true,
-          },
-        },
-      },
-    });
-
-    const formattedDate =
-      updatedAppointment.appointmentDate.toLocaleDateString('pt-BR');
 
     // ✅ Verificar se o cliente tem e-mail antes de enviar
     if (updatedAppointment.customer.email) {
@@ -515,173 +547,35 @@ export class AppointmentsService {
     });
   }
 
-  async getDashboardStats() {
-    const now = new Date();
-
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const endOfToday = new Date(now);
-    endOfToday.setHours(23, 59, 59, 999);
-
-    const startOfWeek = new Date(now);
-    const day = startOfWeek.getDay();
-    const diff = day === 0 ? 6 : day - 1;
-    startOfWeek.setDate(startOfWeek.getDate() - diff);
-    startOfWeek.setHours(0, 0, 0, 0);
-
-    const endOfWeek = new Date(startOfWeek);
-    endOfWeek.setDate(endOfWeek.getDate() + 6);
-    endOfWeek.setHours(23, 59, 59, 999);
-
-    const startOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth(),
-      1,
-      0,
-      0,
-      0,
-      0,
-    );
-    const endOfMonth = new Date(
-      now.getFullYear(),
-      now.getMonth() + 1,
-      0,
-      23,
-      59,
-      59,
-      999,
-    );
-
-    const totalCustomers = await this.prisma.customer.count();
-
-    const [
-      todayCount,
-      pendingCount,
-      weekCount,
-      monthAppointments,
-      confirmedToday,
-      confirmedWeek,
-    ] = await Promise.all([
-      this.prisma.appointment.count({
-        where: {
-          appointmentDate: {
-            gte: startOfToday,
-            lte: endOfToday,
-          },
-        },
-      }),
-      this.prisma.appointment.count({
-        where: {
-          status: 'PENDING',
-        },
-      }),
-      this.prisma.appointment.count({
-        where: {
-          appointmentDate: {
-            gte: startOfWeek,
-            lte: endOfWeek,
-          },
-        },
-      }),
-      this.prisma.appointment.findMany({
-        where: {
-          appointmentDate: {
-            gte: startOfMonth,
-            lte: endOfMonth,
-          },
-          status: 'COMPLETED',
-        },
-        include: {
-          services: {
-            include: {
-              service: true,
-            },
-          },
-        },
-      }),
-      this.prisma.appointment.findMany({
-        where: {
-          appointmentDate: {
-            gte: startOfToday,
-            lte: endOfToday,
-          },
-          status: 'COMPLETED',
-        },
-        include: {
-          services: {
-            include: {
-              service: true,
-            },
-          },
-        },
-      }),
-      this.prisma.appointment.findMany({
-        where: {
-          appointmentDate: {
-            gte: startOfWeek,
-            lte: endOfWeek,
-          },
-          status: 'COMPLETED',
-        },
-        include: {
-          services: {
-            include: {
-              service: true,
-            },
-          },
-        },
-      }),
-    ]);
-
-    const getAppointmentTotal = (appointment: {
-      finalPrice?: number | null;
-      services: Array<{
-        service: {
-          price: unknown;
-        };
-      }>;
-    }) => {
-      if (appointment.finalPrice != null) {
-        return Number(appointment.finalPrice);
-      }
-
-      return appointment.services.reduce((total, item) => {
-        return total + Number(item.service?.price ?? 0);
-      }, 0);
-    };
-
-    const monthRevenue = monthAppointments.reduce((total, appointment) => {
-      return total + getAppointmentTotal(appointment);
-    }, 0);
-
-    const todayRevenue = confirmedToday.reduce((total, appointment) => {
-      return total + getAppointmentTotal(appointment);
-    }, 0);
-
-    const weekRevenue = confirmedWeek.reduce((total, appointment) => {
-      return total + getAppointmentTotal(appointment);
-    }, 0);
-
+  async getDashboardStats(date = clinicDate()) {
+    if (
+      !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) ||
+      dayKey(new Date(date)) !== date
+    )
+      throw new BadRequestException('Data inválida.');
+    const rows = await this.prisma.appointment.findMany({
+      select: {
+        customerId: true,
+        status: true,
+        appointmentDate: true,
+        startTime: true,
+        originalId: true,
+        finalPrice: true,
+        services: { select: { service: { select: { name: true } } } },
+      },
+    });
     return {
-      todayCount,
-      pendingCount,
-      weekCount,
-      monthRevenue,
-      todayRevenue,
-      weekRevenue,
-      totalCustomers,
+      ...report(rows, date),
+      totalCustomers: await this.prisma.customer.count(),
     };
   }
 
   async getTodaySchedule() {
     const now = new Date();
 
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const endOfToday = new Date(now);
-    endOfToday.setHours(23, 59, 59, 999);
+    const startOfToday = new Date(clinicDate(now));
+    const endOfToday = new Date(startOfToday.getTime() + 86399999);
 
     const appointments = await this.prisma.appointment.findMany({
       where: {
@@ -705,36 +599,17 @@ export class AppointmentsService {
       },
     });
 
-    const businessSettings = await this.prisma.businessSetting.findFirst();
-
-    const workingHoursStart = businessSettings?.workingHoursStart || '09:00';
-    const workingHoursEnd = businessSettings?.workingHoursEnd || '18:00';
-    const durationMinutes = businessSettings?.defaultDurationMinutes || 60;
-
-    const slots = this.generateTimeSlots(
-      workingHoursStart,
-      workingHoursEnd,
-      durationMinutes,
-    );
-
-    return slots.map((slot) => {
-      const appointment = appointments.find((item) => item.startTime === slot);
-
-      return {
-        time: slot,
-        appointment: appointment ?? null,
-      };
-    });
+    return appointments.map((appointment) => ({
+      time: appointment.startTime,
+      appointment,
+    }));
   }
 
   async getNotifications() {
     const now = new Date();
 
-    const startOfToday = new Date(now);
-    startOfToday.setHours(0, 0, 0, 0);
-
-    const endOfToday = new Date(now);
-    endOfToday.setHours(23, 59, 59, 999);
+    const startOfToday = new Date(clinicDate(now));
+    const endOfToday = new Date(startOfToday.getTime() + 86399999);
 
     const pendingAppointments = await this.prisma.appointment.findMany({
       where: {
@@ -781,11 +656,7 @@ export class AppointmentsService {
     });
 
     const overdueAppointments = todayAppointments.filter((appointment) => {
-      const [hours, minutes] = appointment.startTime.split(':').map(Number);
-      const appointmentDateTime = new Date(appointment.appointmentDate);
-      appointmentDateTime.setHours(hours, minutes, 0, 0);
-
-      return appointmentDateTime < now;
+      return appointment.endTime < clinicTime(now);
     });
 
     const notifications: Array<{
@@ -813,70 +684,11 @@ export class AppointmentsService {
     if (overdueAppointments.length > 0) {
       notifications.push({
         type: 'overdue',
-        title: 'Atendimentos aguardando conclusão',
+        title: 'Consultas por concluir',
         description: `${overdueAppointments.length} atendimento(s) de hoje já passaram do horário e ainda não foram concluídos.`,
       });
     }
 
     return notifications;
-  }
-
-  private generateTimeSlots(
-    start: string,
-    end: string,
-    durationMinutes: number,
-  ): string[] {
-    const slots: string[] = [];
-
-    const [startHour, startMinute] = start.split(':').map(Number);
-    const [endHour, endMinute] = end.split(':').map(Number);
-
-    let currentMinutes = startHour * 60 + startMinute;
-    const endMinutes = endHour * 60 + endMinute;
-
-    while (currentMinutes + durationMinutes <= endMinutes) {
-      const hours = Math.floor(currentMinutes / 60)
-        .toString()
-        .padStart(2, '0');
-      const minutes = (currentMinutes % 60).toString().padStart(2, '0');
-
-      slots.push(`${hours}:${minutes}`);
-      currentMinutes += durationMinutes;
-    }
-
-    return slots;
-  }
-
-  private calculateEndTime(startTime: string, durationMinutes: number): string {
-    const [hours, minutes] = startTime.split(':').map(Number);
-
-    const totalMinutes = hours * 60 + minutes + durationMinutes;
-
-    const endHours = Math.floor(totalMinutes / 60)
-      .toString()
-      .padStart(2, '0');
-
-    const endMinutes = (totalMinutes % 60).toString().padStart(2, '0');
-
-    return `${endHours}:${endMinutes}`;
-  }
-
-  private timeRangesOverlap(
-    startA: string,
-    endA: string,
-    startB: string,
-    endB: string,
-  ): boolean {
-    const startAMinutes = this.timeToMinutes(startA);
-    const endAMinutes = this.timeToMinutes(endA);
-    const startBMinutes = this.timeToMinutes(startB);
-    const endBMinutes = this.timeToMinutes(endB);
-
-    return startAMinutes < endBMinutes && endAMinutes > startBMinutes;
-  }
-
-  private timeToMinutes(time: string): number {
-    const [hours, minutes] = time.split(':').map(Number);
-    return hours * 60 + minutes;
   }
 }

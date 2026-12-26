@@ -126,7 +126,9 @@ export default function NegocioPage() {
   }
 
   useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => { void loadData(); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadData();
+    });
     return () => cancelAnimationFrame(initialLoad);
   }, []);
 
@@ -184,7 +186,7 @@ export default function NegocioPage() {
 
   async function handleDelete(id: string) {
     openConfirmModal(
-      'Excluir serviço',
+      'Eliminar serviço',
       'Deseja realmente excluir este serviço?',
       async () => {
         try {
@@ -222,7 +224,7 @@ export default function NegocioPage() {
 
       {loading ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
-          Carregando...
+          A carregar...
         </div>
       ) : (
         <>
@@ -235,7 +237,7 @@ export default function NegocioPage() {
                 {formatCurrency(stats?.todayRevenue ?? 0)}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
-                faturamento concluído hoje
+                faturação registada hoje
               </p>
             </div>
 
@@ -247,7 +249,7 @@ export default function NegocioPage() {
                 {formatCurrency(stats?.weekRevenue ?? 0)}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
-                faturamento concluído na semana
+                faturação registada na semana
               </p>
             </div>
 
@@ -259,7 +261,7 @@ export default function NegocioPage() {
                 {formatCurrency(stats?.monthRevenue ?? 0)}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
-                faturamento concluído no mês
+                faturação registada no mês
               </p>
             </div>
           </section>
@@ -276,67 +278,88 @@ export default function NegocioPage() {
               </div>
 
               <form onSubmit={handleSubmit} className="space-y-4">
-                <input
-                  type="text"
-                  placeholder="Nome do serviço"
-                  value={form.name}
-                  onChange={(e) =>
-                    setForm((current) => ({ ...current, name: e.target.value }))
-                  }
-                  className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                />
-
-                <textarea
-                  placeholder="Descrição"
-                  value={form.description}
-                  onChange={(e) =>
-                    setForm((current) => ({
-                      ...current,
-                      description: e.target.value,
-                    }))
-                  }
-                  className="min-h-[120px] w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                />
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <input
-                    type="number"
-                    step="0.01"
-                    placeholder="Preço numérico"
-                    value={form.price}
-                    onChange={(e) =>
-                      setForm((current) => ({ ...current, price: e.target.value }))
-                    }
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                  />
-
+                <label>
+                  Nome do serviço
                   <input
                     type="text"
-                    placeholder="Texto do preço (ex: Por avaliação)"
-                    value={form.priceText}
+                    placeholder="Nome do serviço"
+                    value={form.name}
                     onChange={(e) =>
                       setForm((current) => ({
                         ...current,
-                        priceText: e.target.value,
+                        name: e.target.value,
                       }))
                     }
                     className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
                   />
+                </label>
+
+                <label>
+                  Descrição
+                  <textarea
+                    placeholder="Descrição"
+                    value={form.description}
+                    onChange={(e) =>
+                      setForm((current) => ({
+                        ...current,
+                        description: e.target.value,
+                      }))
+                    }
+                    className="min-h-[120px] w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                  />
+                </label>
+
+                <div className="grid gap-4 md:grid-cols-2">
+                  <label>
+                    Preço (€)
+                    <input
+                      type="number"
+                      step="0.01"
+                      placeholder="Preço numérico"
+                      value={form.price}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          price: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                    />
+                  </label>
+
+                  <label>
+                    Texto do preço (ex: Por avaliação)
+                    <input
+                      type="text"
+                      placeholder="Texto do preço (ex: Por avaliação)"
+                      value={form.priceText}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          priceText: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                    />
+                  </label>
                 </div>
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  <input
-                    type="number"
-                    placeholder="Duração em minutos"
-                    value={form.durationMinutes}
-                    onChange={(e) =>
-                      setForm((current) => ({
-                        ...current,
-                        durationMinutes: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                  />
+                  <label>
+                    Duração em minutos
+                    <input
+                      type="number"
+                      placeholder="Duração em minutos"
+                      value={form.durationMinutes}
+                      onChange={(e) =>
+                        setForm((current) => ({
+                          ...current,
+                          durationMinutes: e.target.value,
+                        }))
+                      }
+                      className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                    />
+                  </label>
 
                   <label className="flex items-center gap-3 rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3">
                     <input
@@ -377,7 +400,7 @@ export default function NegocioPage() {
                     type="submit"
                     className="rounded-full bg-[#A98C72] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
                   >
-                    {editingId ? 'Salvar alterações' : 'Adicionar serviço'}
+                    {editingId ? 'Guardar alterações' : 'Adicionar serviço'}
                   </button>
 
                   {editingId ? (
@@ -415,7 +438,9 @@ export default function NegocioPage() {
                       <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div>
                           <div className="mb-2 flex flex-wrap items-center gap-3">
-                            <h3 className="text-xl font-semibold">{service.name}</h3>
+                            <h3 className="text-xl font-semibold">
+                              {service.name}
+                            </h3>
                             <span
                               className={`rounded-full px-3 py-1 text-xs font-medium ${
                                 service.active
@@ -440,10 +465,13 @@ export default function NegocioPage() {
                             <p>
                               <strong>Preço:</strong>{' '}
                               {service.priceText ??
-                                (service.price != null ? `${service.price} €` : '-')}
+                                (service.price != null
+                                  ? `${service.price} €`
+                                  : '-')}
                             </p>
                             <p>
-                              <strong>Duração:</strong> {service.durationMinutes} min
+                              <strong>Duração:</strong>{' '}
+                              {service.durationMinutes} min
                             </p>
                           </div>
                         </div>
@@ -460,7 +488,7 @@ export default function NegocioPage() {
                             onClick={() => handleDelete(service.id)}
                             className="rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] transition hover:bg-[#E7D6C7]"
                           >
-                            Excluir
+                            Eliminar
                           </button>
                         </div>
                       </div>

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import {MessagesSquare} from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -70,7 +70,9 @@ export default function ClienteMensagensPage() {
         }
       } catch (error) {
         const message =
-          error instanceof Error ? error.message : 'Erro ao carregar mensagens.';
+          error instanceof Error
+            ? error.message
+            : 'Erro ao carregar mensagens.';
         setErrorMessage(message);
 
         if (message.toLowerCase().includes('token')) {
@@ -86,7 +88,9 @@ export default function ClienteMensagensPage() {
   );
 
   useEffect(() => {
-    const initialLoad = requestAnimationFrame(() => { void loadMessages(true); });
+    const initialLoad = requestAnimationFrame(() => {
+      void loadMessages(true);
+    });
 
     const interval = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
@@ -139,7 +143,10 @@ export default function ClienteMensagensPage() {
           <p className="mb-2 text-sm uppercase tracking-[0.3em] text-[#A98C72]">
             Atendimento online
           </p>
-          <h1 className="text-4xl font-semibold">Mensagens</h1><Link className="textlink w-fit" href="/cliente/painel">Voltar à minha conta</Link>
+          <h1 className="text-4xl font-semibold">Mensagens</h1>
+          <Link className="textlink w-fit" href="/cliente/painel">
+            Voltar à minha conta
+          </Link>
           <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
             Converse com a Sublime Pés sobre seus atendimentos, dúvidas e
             orientações.
@@ -154,14 +161,18 @@ export default function ClienteMensagensPage() {
             </p>
           </div>
 
-          <div className="h-[56vh] min-h-[420px] overflow-y-auto bg-[#FCFAF8] px-4 py-6 sm:px-6">
+          <div className="h-[56dvh] min-h-[180px] overflow-y-auto bg-[#FCFAF8] px-4 py-6 sm:px-6">
             {loading ? (
               <div className="rounded-2xl border border-dashed border-[#DCCDBE] bg-white px-5 py-4 text-sm text-[#8B735C]">
                 Carregando mensagens...
               </div>
             ) : messages.length === 0 ? (
               <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
-                <MessagesSquare className="mx-auto" size={32} strokeWidth={1.4}/>
+                <MessagesSquare
+                  className="mx-auto"
+                  size={32}
+                  strokeWidth={1.4}
+                />
                 <h3 className="mt-4 text-2xl font-semibold">
                   Nenhuma mensagem ainda
                 </h3>
@@ -224,7 +235,11 @@ export default function ClienteMensagensPage() {
                 }}
                 maxLength={MAX_MESSAGE_LENGTH}
                 rows={3}
-                placeholder="Digite sua mensagem..."
+                aria-label="Mensagem"
+                placeholder="Escreva a sua mensagem…"
+                onFocus={(e) =>
+                  e.currentTarget.scrollIntoView({ block: 'center' })
+                }
                 className="w-full resize-none rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3 text-sm outline-none transition focus:border-[#BFA58A]"
               />
 

@@ -1,3 +1,4 @@
+import { clinicTime, clinicDate } from '../appointments/clinic';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 
@@ -14,20 +15,27 @@ export class AvailabilityService {
       throw new BadRequestException('A data é obrigatória.');
     }
 
-    const targetDate = new Date(`${date}T00:00:00`);
+    const targetDate = new Date(`${date}T00:00:00Z`);
 
     if (isNaN(targetDate.getTime())) {
       throw new BadRequestException('Data inválida.');
     }
 
-    const dayOfWeek = targetDate.getDay();
+    const dayOfWeek = targetDate.getUTCDay();
 
-    if (dayOfWeek === 0 || dayOfWeek === 6) {
+    const settings = await this.prisma.businessSetting.findFirst();
+    if (
+      !(settings?.workingDays || '1,2,3,4,5')
+        .split(',')
+        .map(Number)
+        .includes(dayOfWeek) ||
+      date < clinicDate()
+    ) {
       return {
         date,
         allSlots: [],
         availableSlots: [],
-        message: 'O espaço atende apenas de segunda a sexta.',
+        message: 'Dia indisponível.',
       };
     }
 
@@ -79,7 +87,7 @@ export class AvailabilityService {
           lte: endOfDay,
         },
         status: {
-          in: ['PENDING', 'CONFIRMED'],
+          in: ['PENDING', 'CONFIRMED', 'RESCHEDULED'],
         },
       },
       include: {
@@ -96,20 +104,18 @@ export class AvailabilityService {
       return h * 60 + m;
     }
 
+    const blocks = await this.prisma.scheduleBlock.findMany({
+      where: { blockDate: startOfDay },
+    });
+    const now = new Date();
     const availableSlots = allSlots.filter((slot) => {
+      if (date === clinicDate(now) && slot <= clinicTime(now)) return false;
       const slotStart = timeToMinutes(slot);
       const slotEnd = slotStart + durationMinutes;
 
-      return !appointments.some((appointment) => {
+      return ![...appointments, ...blocks].some((appointment) => {
         const appointmentStart = timeToMinutes(appointment.startTime);
-
-        const appointmentDuration = appointment.services.reduce(
-          (total, item) => total + item.service.durationMinutes,
-          0,
-        );
-
-        const appointmentEnd = appointmentStart + appointmentDuration;
-
+        const appointmentEnd = timeToMinutes(appointment.endTime);
         const overlap =
           slotStart < appointmentEnd && slotEnd > appointmentStart;
 

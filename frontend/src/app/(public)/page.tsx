@@ -1,3 +1,4 @@
+import { Illustration } from '@/components/illustration';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, MapPin, ArrowUpRight } from 'lucide-react';
@@ -79,15 +80,46 @@ export default function HomePage() {
           </div>
         </div>
       </section>
+      <section className="moments wrap">
+        <p className="eyebrow">Os nossos serviços</p>
+        <h2>
+          Um momento <em>para si</em>
+        </h2>
+        <div>
+          {[
+            [
+              'podologia',
+              'Podologia',
+              'Avaliação das unhas e da pele dos pés, com cuidados para aliviar o desconforto ao caminhar.',
+            ],
+            [
+              'spa',
+              'Bem-estar',
+              'A pressão localizada da reflexologia podal ou o banho morno e a massagem do SPA dos pés.',
+            ],
+            [
+              'manicure',
+              'Estética',
+              'Manicure e pedicure com verniz gel, da preparação das unhas ao acabamento na cor que escolher.',
+            ],
+          ].map(([kind, title, text]) => (
+            <article key={kind}>
+              <Illustration kind={kind} full />
+              <h3>{title}</h3>
+              <p>{text}</p>
+            </article>
+          ))}
+        </div>
+        <Link href="/agendamento" className="textlink">
+          Ver preços e horários <ArrowRight size={18} />
+        </Link>
+        <Branch />
+      </section>
       <div className="location">
         <div className="wrap">
           <a href={mapUrl}>
             <MapPin size={18} /> Rua Mouzinho de Albuquerque, Loja D{' '}
             <span>· Albufeira</span>
-          </a>
-          <a href="https://wa.me/351922296253">
-            WhatsApp <span>· +351 922 296 253</span>
-            <ArrowUpRight size={16} />
           </a>
         </div>
       </div>

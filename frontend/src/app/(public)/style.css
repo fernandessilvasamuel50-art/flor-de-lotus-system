@@ -1171,3 +1171,142 @@
     display: none;
   }
 }
+.sublime {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  --serif: var(--heading);
+  --cream: var(--paper);
+}
+.sublime footer {
+  margin-top: auto;
+}
+.sublime .intro {
+  min-height: calc(100svh - 90px);
+}
+.hero .portrait {
+  align-self: end;
+}
+.moments {
+  position: relative;
+  text-align: center;
+  padding-block: clamp(64px, 8vw, 118px);
+  isolation: isolate;
+}
+.moments > div {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 36px;
+  margin: 40px auto;
+}
+.moments article > svg {
+  width: clamp(120px, 14vw, 190px);
+  margin: auto;
+  color: var(--wine);
+}
+.moments h3 {
+  font: 600 34px/1.2 var(--heading);
+  margin: 15px auto 10px;
+}
+.moments article p {
+  max-width: 33ch;
+  margin: auto;
+  color: var(--muted);
+}
+.moments .sprig {
+  width: clamp(45px, 7vw, 105px);
+  right: 0;
+  bottom: 1%;
+  z-index: -1;
+  transform: rotate(19deg);
+}
+.sublime .location .wrap {
+  justify-content: center;
+}
+.about .aboutLogo img,
+.about .aboutLogo:before {
+  border-radius: 50% 50% 4px 4px / 36% 36% 4px 4px;
+}
+.about .aboutLogo img {
+  aspect-ratio: 4/5;
+  object-fit: cover;
+  object-position: 50% 70%;
+  height: auto;
+}
+.book .lineIcon svg {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 760px) {
+  .moments > div {
+    grid-template-columns: 1fr;
+  }
+  .sublime .intro {
+    min-height: calc(100svh - 110px);
+    align-content: space-between;
+  }
+  .sublime .book .treatment {
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    gap: 9px;
+  }
+  .sublime .book .lineIcon {
+    display: grid;
+    width: 40px;
+    height: 46px;
+  }
+  .book .serviceCopy {
+    grid-column: 2;
+  }
+  .book .cost {
+    grid-column: 2;
+    display: flex;
+    gap: 9px;
+    text-align: left;
+  }
+  .book .tick {
+    grid-column: 3;
+    grid-row: 1;
+  }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .sprig path,
+    .sprout path {
+      stroke-dasharray: 540;
+      animation: grow linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 45%;
+    }
+    @keyframes grow {
+      from {
+        stroke-dashoffset: 540;
+      }
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+  }
+}
+@media (max-width: 760px) {
+  .book .cost {
+    max-width: none;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px 12px;
+    font-size: 14px;
+  }
+  .book .cost small {
+    margin: 0;
+    white-space: nowrap;
+  }
+  .sublime .flyout {
+    max-height: calc(var(--chatHeight, 100dvh) - 24px);
+    overflow: auto;
+  }
+  .sublime .messenger:has(.flyout) {
+    bottom: calc(12px + var(--keyboard, 0px));
+  }
+}
+.moments .eyebrow {
+  justify-content: center;
+}

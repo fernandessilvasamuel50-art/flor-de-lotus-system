@@ -49,7 +49,11 @@ export default function AdminLayout({
       .catch(() => {
         if (active) {
           setIsAuthenticated(false);
-          router.replace('/admin/login');
+          router.replace(
+            window.location.pathname === '/admin/mensagens'
+              ? '/admin/login?next=mensagens'
+              : '/admin/login',
+          );
         }
       })
       .finally(() => {
