@@ -465,9 +465,18 @@ export default function AgendamentoPage() {
                     Tentar novamente
                   </button>{' '}
                   ou{' '}
-                  <a href="https://wa.me/351922296253" className="underline">
-                    falar com a Roseli
-                  </a>
+                  <Link
+                    href={
+                      loggedCustomer
+                        ? '/cliente/painel/mensagens'
+                        : '/cliente/login?redirect=%2Fcliente%2Fpainel%2Fmensagens'
+                    }
+                    className="underline"
+                  >
+                    {loggedCustomer
+                      ? 'falar com a Roseli'
+                      : 'entrar para falar com a Roseli'}
+                  </Link>
                   .
                 </div>
               )}
