@@ -110,7 +110,9 @@ export default function AdminMensagensPage() {
       setTotalUnread(data.unreadCount);
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Erro ao buscar conversas.';
+        error instanceof Error
+          ? error.message
+          : 'Não foi possível carregar as conversas.';
       setErrorMessage(message);
     } finally {
       if (showLoading) setLoadingList(false);
@@ -242,7 +244,7 @@ export default function AdminMensagensPage() {
           </p>
           <h1 className="text-4xl font-semibold">Mensagens</h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-            Acompanhe conversas dos clientes e responda pelo sistema.
+            Selecione uma conversa para responder.
           </p>
         </div>
 
@@ -269,7 +271,7 @@ export default function AdminMensagensPage() {
           <div className="max-h-[620px] overflow-y-auto p-3">
             {loadingList ? (
               <div className="rounded-2xl border border-dashed border-[#DCCDBE] bg-white px-4 py-3 text-sm text-[#8B735C]">
-                A carregar conversas...
+                A carregar as conversas…
               </div>
             ) : conversations.length === 0 ? (
               <div className="rounded-[24px] border border-[#E8DDD1] bg-white px-5 py-8 text-center">
@@ -279,7 +281,7 @@ export default function AdminMensagensPage() {
                   strokeWidth={1.4}
                 />
                 <p className="mt-3 text-sm leading-6 text-[#8B735C]">
-                  Nenhuma conversa foi iniciada ainda.
+                  Ainda não há conversas.
                 </p>
               </div>
             ) : (
@@ -291,6 +293,7 @@ export default function AdminMensagensPage() {
                   return (
                     <button
                       key={item.id}
+                      aria-pressed={selected}
                       type="button"
                       onClick={() => {
                         if (selected) return;
@@ -332,7 +335,7 @@ export default function AdminMensagensPage() {
                           {previewMessage(item.lastMessage)}
                         </p>
                         {unread ? (
-                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#B8897F] px-2 text-xs font-semibold text-white">
+                          <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#773c46] px-2 text-xs font-semibold text-white">
                             {item.unreadCount}
                           </span>
                         ) : null}

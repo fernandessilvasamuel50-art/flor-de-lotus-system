@@ -1,405 +1,425 @@
 'use client';
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
-
-import { useEffect, useState } from 'react';
-import { lisbonDay, civilLabel } from '@/services/clinic-date';
+import { ArrowUpRight, Download } from 'lucide-react';
+import { civilLabel, lisbonDay } from '@/services/clinic-date';
 import { API_URL } from '@/services/api';
 
-type DashboardStats = ReturnType<
+type Stats = ReturnType<
   typeof import('../../../../../server/src/appointments/report').report
->;
-type TodayScheduleItem = {
-  time: string;
-  appointment: {
-    id: string;
-    status: string;
-    startTime: string;
-    customer?: {
-      name?: string;
-    };
-    service?: {
-      name?: string;
-    };
-  } | null;
-};
-
-type NotificationItem = {
-  type: string;
-  title: string;
-  description: string;
-};
-
-function formatCurrency(value: number) {
-  return new Intl.NumberFormat('pt-PT', {
-    style: 'currency',
-    currency: 'EUR',
-  }).format(value);
-}
-
-export default function AdminDashboardPage() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [todaySchedule, setTodaySchedule] = useState<TodayScheduleItem[]>([]);
-  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState('');
-
-  const [filter, change] = useState('');
-  useEffect(() => {
-    const controller = new AbortController();
-    const { signal } = controller;
-    async function get(path: string) {
-      const response = await fetch(
-        API_URL + '/appointments/dashboard/' + path,
-        {
-          cache: 'no-store',
-          signal,
-          headers: {
-            Authorization: 'Bearer ' + localStorage.getItem('admin_token'),
-          },
-        },
-      );
-      if (!response.ok)
-        throw new Error('Não foi possível carregar os indicadores.');
-      return response.json();
-    }
-    const frame = requestAnimationFrame(async () => {
-      setLoading(true);
-      setErrorMessage('');
-      try {
-        const [data, today, alerts] = await Promise.all([
-          get('stats?date=' + (filter || lisbonDay())),
-          get('today-schedule'),
-          get('notifications'),
-        ]);
-        if (signal.aborted) return;
-        setStats(data);
-        setTodaySchedule(today);
-        setNotifications(alerts);
-      } catch {
-        if (!signal.aborted)
-          setErrorMessage(
-            'Não foi possível carregar o painel. Tente novamente.',
-          );
-      } finally {
-        if (!signal.aborted) setLoading(false);
-      }
-    });
-    return () => {
-      controller.abort();
-      cancelAnimationFrame(frame);
-    };
-  }, [filter]);
-
-  const todayAppointments = todaySchedule.filter(
-    (item) =>
-      item.appointment &&
-      !['CANCELLED', 'NO_SHOW'].includes(item.appointment.status),
-  );
-
+> & { unread: number };
+type Visit = Stats['operation']['remaining'][number];
+const euro = new Intl.NumberFormat('pt-PT', {
+  style: 'currency',
+  currency: 'EUR',
+});
+const money = (n: number | null) => (n == null ? '—' : euro.format(n));
+const month = (s: string) =>
+  civilLabel(s.slice(0, 7) + '-01', { month: 'long', year: 'numeric' });
+const href = (v: Visit) =>
+  '/admin/agenda?marcacao=' + encodeURIComponent(v.id || '');
+function Daily({ stats: s }: { stats: Stats }) {
+  const op = s.operation,
+    n = op.next;
   return (
-    <main className="text-[#7A624D]">
-      <div className="mb-8">
-        <div className="dashHead">
-          <div>
-            <p className="dateLabel">
-              {new Intl.DateTimeFormat('pt-PT', {
-                weekday: 'long',
-                day: 'numeric',
-                month: 'long',
-                timeZone: 'Europe/Lisbon',
-              }).format(new Date())}
-            </p>
-            <h1>Visão geral</h1>
-          </div>
-          <Link href="/admin/agenda">
-            Abrir agenda <ArrowUpRight size={18} />
+    <section className="daily">
+      <div className="nextVisit">
+        <h2>Próximo atendimento</h2>
+        {n ? (
+          <Link href={href(n)}>
+            <time>{n.time}</time>
+            <span>
+              {n.day === op.day
+                ? 'Hoje'
+                : civilLabel(n.day, {
+                    day: 'numeric',
+                    month: 'short',
+                    year: 'numeric',
+                  })}{' '}
+              · {n.isReturn ? 'Retorno · ' : ''}
+              {n.service}
+            </span>
+            <ArrowUpRight />
           </Link>
-        </div>
+        ) : (
+          <p>Sem marcações confirmadas para as próximas horas ou dias.</p>
+        )}
+        <Link className="dayFacts" href="/admin/agenda">
+          <span>
+            <b>{op.today}</b>Marcações de hoje
+          </span>
+          <span>
+            <b>{op.completed}</b>Concluídas
+          </span>
+          <span>
+            <b>{op.remaining.length}</b>Por concluir
+          </span>
+        </Link>
       </div>
-
-      {errorMessage ? (
-        <div
-          role="alert"
-          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+      <nav aria-label="A tratar">
+        <Link href="/admin/solicitacoes">
+          Pedidos pendentes <b>{op.pending}</b>
+        </Link>
+        <Link href="/admin/mensagens">
+          Mensagens por ler <b>{s.unread}</b>
+        </Link>
+        <Link
+          href={
+            op.overdueReturns.length
+              ? href(op.overdueReturns[0])
+              : op.pendingReturns
+                ? '/admin/solicitacoes'
+                : '/admin/agenda'
+          }
         >
-          {errorMessage}
-        </div>
-      ) : null}
-
-      {errorMessage ? (
-        <button className="underline" onClick={() => window.location.reload()}>
-          Tentar novamente
-        </button>
-      ) : loading ? (
-        <div
-          role="status"
-          className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm"
-        >
-          A carregar o painel…
+          Retornos a verificar{' '}
+          <b>{op.pendingReturns + op.overdueReturns.length}</b>
+        </Link>
+        {(op.pendingReturns > 0 || op.overdueReturns.length > 0) && (
+          <p>
+            {op.pendingReturns} por confirmar · {op.overdueReturns.length} sem
+            conclusão após a hora de fim
+          </p>
+        )}
+      </nav>
+      {!!op.remaining.length && (
+        <details>
+          <summary>
+            Agenda de hoje · por concluir ({op.remaining.length})
+          </summary>
+          {op.remaining.map((v) => (
+            <Link key={v.id} href={href(v)}>
+              {v.time} · {v.isReturn ? 'Retorno · ' : ''}
+              {v.service}
+            </Link>
+          ))}
+        </details>
+      )}
+      {op.overdueReturns.length > 1 && (
+        <details>
+          <summary>Retornos sem conclusão</summary>
+          {op.overdueReturns.map((v) => (
+            <Link key={v.id} href={href(v)}>
+              {civilLabel(v.day)} · {v.time} · {v.service}
+            </Link>
+          ))}
+        </details>
+      )}
+    </section>
+  );
+}
+function metrics(s: Stats) {
+  return {
+    'Faturação registada': money(
+      s.completed > s.missing ? s.monthRevenue : null,
+    ),
+    'Consultas concluídas': s.completed,
+    'Clientes únicos': s.unique,
+    'Média com valor': money(s.average),
+  };
+}
+function activity(s: Stats) {
+  return {
+    Marcações: s.monthCount,
+    Pendentes: s.pendingCount,
+    Cancelamentos: s.cancelled,
+    Faltas: s.absent,
+    'Retornos ativos ou concluídos': s.returns,
+    'Clientes novos': s.unique - s.repeat,
+    Recorrentes: s.repeat,
+    'Concluídas sem valor': s.missing,
+  };
+}
+function exportCsv(s: Stats) {
+  const rows = [
+    ['Mês', s.date.slice(0, 7)],
+    ...Object.entries(metrics(s)),
+    ...Object.entries(activity(s)),
+    [
+      'Período ou combinação',
+      'Consultas concluídas',
+      'Com valor',
+      'Faturação registada (€)',
+    ],
+    ...[...s.trend, ...s.groups].map((g) => [
+      g.name,
+      g.count,
+      g.priced,
+      g.priced ? g.value.toFixed(2).replace('.', ',') : '',
+    ]),
+    ['Início da hora', 'Marcações não canceladas'],
+    ...s.hours.map((g) => [g.hour, g.count]),
+  ];
+  const csv = rows
+    .map((row) =>
+      row
+        .map(
+          (v) =>
+            '"' +
+            String(v)
+              .replace(/^([\s]*[=+@-])/, "'$1")
+              .replaceAll('"', '""') +
+            '"',
+        )
+        .join(';'),
+    )
+    .join('\r\n');
+  const a = document.createElement('a');
+  a.download = 'sublime-pes-' + s.date.slice(0, 7) + '.csv';
+  a.href = URL.createObjectURL(
+    new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }),
+  );
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+function Performance({ s }: { s: Stats }) {
+  const { days, current, previous } = s.comparison;
+  return (
+    <>
+      <h2>Desempenho · {month(s.date)}</h2>
+      <dl className="primaryStats">
+        {Object.entries(metrics(s)).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Valores cobrados em consultas concluídas. Não confirmam pagamentos. O
+        traço indica ausência de valor.
+      </p>
+      {s.missing > 0 && (
+        <p className="warning">
+          {s.missing === 1
+            ? '1 consulta sem valor registado'
+            : s.missing + ' consultas sem valor registado'}{' '}
+          ·{' '}
+          <Link href="/admin/solicitacoes?estado=COMPLETED">
+            Consultar concluídas
+          </Link>
+        </p>
+      )}
+      {days > 0 && (
+        <p className="contrastLine">
+          Dias 1 a {days} de {month(current.name)} face a {month(previous.name)}{' '}
+          · {current.count} vs. {previous.count} consultas.{' '}
+          {current.priced && previous.priced
+            ? 'Variação da faturação registada de ' +
+              money(current.value - previous.value) +
+              '.'
+            : 'Faltam valores para comparar a faturação.'}
+        </p>
+      )}
+      <h2>Evolução em seis meses</h2>
+      {s.trend.some((g) => g.count) ? (
+        <div className="trend">
+          {s.trend.map((g) => (
+            <div key={g.name}>
+              <span>
+                {civilLabel(g.name + '-01', {
+                  month: 'short',
+                  year: '2-digit',
+                })}
+              </span>
+              <i aria-hidden>
+                <i
+                  style={{
+                    width:
+                      (g.value /
+                        Math.max(0.01, ...s.trend.map((g) => g.value))) *
+                        100 +
+                      '%',
+                  }}
+                />
+              </i>
+              <b>{money(g.priced ? g.value : null)}</b>
+              <small>
+                {g.count} {g.count === 1 ? 'consulta' : 'consultas'}
+              </small>
+            </div>
+          ))}
         </div>
       ) : (
-        <div className="overview">
-          <section className="space-y-6">
-            <section className="report">
-              <div className="period">
-                <label>
-                  Data de referência
-                  <input
-                    type="date"
-                    value={filter || stats?.date || ''}
-                    onChange={(e) => change(e.target.value)}
-                  />
-                </label>
-                <button className="underline" onClick={() => change('')}>
-                  Hoje
-                </button>
-              </div>
-              {stats && (
-                <>
-                  <dl className="primaryStats">
-                    <div>
-                      <dt>Marcações no dia</dt>
-                      <dd>{stats.todayCount}</dd>
-                    </div>
-                    <div>
-                      <dt>Faturação registada no mês</dt>
-                      <dd>
-                        {stats.completed > stats.missing
-                          ? formatCurrency(stats.monthRevenue)
-                          : '—'}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt>Clientes únicos no mês</dt>
-                      <dd>{stats.unique}</dd>
-                    </div>
-                    <div>
-                      <dt>Consultas concluídas no mês</dt>
-                      <dd>{stats.completed}</dd>
-                    </div>
-                  </dl>
-                  <p>
-                    Valores cobrados, sem confirmação de pagamento. O traço
-                    indica ausência de registos.
-                  </p>
-                  <div className="operations">
-                    <aside className="today">
-                      <div className="mb-5">
-                        <h2 className="text-2xl font-semibold">
-                          Atendimentos do dia
-                        </h2>
-                      </div>
-
-                      {todayAppointments.length === 0 ? (
-                        <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                          Nenhum atendimento marcado para hoje.
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {todayAppointments.map((item) => (
-                            <div
-                              key={item.appointment?.id}
-                              className="flex items-center justify-between rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-3"
-                            >
-                              <p className="min-w-0 break-words pr-3 font-medium text-[#7A624D]">
-                                {item.appointment?.customer?.name ?? 'Cliente'}
-                              </p>
-
-                              <span className="shrink-0 rounded-full bg-[#F1E7DD] px-3 py-1 text-xs font-medium text-[#7A624D]">
-                                {item.time}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </aside>{' '}
-                    <div className="alerts">
-                      <div className="mb-5">
-                        <h2 className="text-2xl font-semibold">Avisos</h2>
-                        <Link
-                          className="text-sm underline"
-                          href="/admin/solicitacoes"
-                        >
-                          Ver pedidos
-                        </Link>
-                      </div>
-
-                      {notifications.length === 0 ? (
-                        <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                          Nenhuma notificação no momento.
-                        </div>
-                      ) : (
-                        <div className="space-y-3">
-                          {notifications.map((notification, index) => (
-                            <div
-                              key={`${notification.type}-${index}`}
-                              className="rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-4"
-                            >
-                              <p className="font-semibold text-[#7A624D]">
-                                {notification.title}
-                              </p>
-                              <p className="mt-1 text-sm leading-6 text-[#8B735C]">
-                                {notification.description}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                  <h2>Atividade no período</h2>
-                  <dl>
-                    {Object.entries({
-                      'Na semana': stats.weekCount,
-                      Marcações: stats.monthCount,
-
-                      Pendentes: stats.pendingCount,
-                      Canceladas: stats.cancelled,
-                      Faltas: stats.absent,
-                      Retornos: stats.returns,
-
-                      Novos: stats.unique - stats.repeat,
-                      Recorrentes: stats.repeat,
-                    }).map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p>
-                    Indicadores mensais, salvo indicação em contrário. Clientes
-                    novos tiveram a primeira consulta concluída neste mês. A
-                    semana começa à segunda-feira.
-                  </p>
-                  {stats.unique > 0 && (
-                    <figure className="clients">
-                      <figcaption>
-                        Clientes no mês · {stats.unique - stats.repeat} novos e{' '}
-                        {stats.repeat} recorrentes
-                      </figcaption>
-                      <div aria-hidden>
-                        <span
-                          style={{
-                            width:
-                              (100 * (stats.unique - stats.repeat)) /
-                                stats.unique +
-                              '%',
-                          }}
-                        />
-                      </div>
-                    </figure>
-                  )}
-                  <h2>Faturação registada</h2>
-                  <p>
-                    Valores cobrados em consultas concluídas. O sistema não
-                    confirma pagamentos.
-                  </p>
-                  <dl>
-                    {Object.entries({
-                      Dia: stats.dayPriced ? stats.todayRevenue : null,
-                      Semana: stats.weekPriced ? stats.weekRevenue : null,
-                      Mês:
-                        stats.completed > stats.missing
-                          ? stats.monthRevenue
-                          : null,
-                      'Média por consulta com valor': stats.average,
-                    }).map(([k, v]) => (
-                      <div key={k}>
-                        <dt>{k}</dt>
-                        <dd>{v == null ? '—' : formatCurrency(v)}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <p>
-                    {stats.missing === 1
-                      ? '1 consulta concluída sem valor registado.'
-                      : stats.missing +
-                        ' consultas concluídas sem valor registado.'}
-                  </p>
-                  {stats.trend[4].priced > 0 && stats.trend[5].priced > 0 ? (
-                    <p>
-                      Variação da faturação registada face ao mês anterior ·{' '}
-                      {formatCurrency(
-                        stats.monthRevenue - stats.trend[4].value,
-                      )}
-                    </p>
-                  ) : (
-                    <p>
-                      Comparação indisponível até haver valores registados nos
-                      dois meses.
-                    </p>
-                  )}
-                  {[stats.trend, stats.groups].map((list, i) => (
-                    <div key={i}>
-                      <h2>
-                        {i ? 'Serviços e combinações' : 'Evolução mensal'}
-                      </h2>
-                      {list.some((g) => g.count) && (
-                        <p>
-                          Barra superior · consultas &nbsp; / &nbsp; inferior ·
-                          valor cobrado
-                        </p>
-                      )}
-                      {!list.some((g) => g.count) && (
-                        <p>Sem consultas concluídas.</p>
-                      )}
-                      {list.some((g) => g.count) &&
-                        list.map((g) => (
-                          <div key={g.name} className="bar">
-                            <span>
-                              {i
-                                ? g.name
-                                : civilLabel(g.name + '-01', {
-                                    month: 'long',
-                                    year: 'numeric',
-                                  })}
-                            </span>
-                            <span>
-                              {g.count}{' '}
-                              {g.count === 1 ? 'consulta' : 'consultas'} ·{' '}
-                              {g.priced
-                                ? formatCurrency(g.value)
-                                : g.count
-                                  ? 'sem valor'
-                                  : '—'}
-                            </span>
-                            <i
-                              style={{
-                                width:
-                                  (100 * g.count) /
-                                    Math.max(1, ...list.map((t) => t.count)) +
-                                  '%',
-                              }}
-                            />
-                            <i
-                              className="moneyBar"
-                              style={{
-                                width:
-                                  (100 * g.value) /
-                                    Math.max(1, ...list.map((t) => t.value)) +
-                                  '%',
-                              }}
-                            />
-                          </div>
-                        ))}
-                    </div>
-                  ))}
-                  <h2>Próximas marcações confirmadas</h2>
-                  <Link href="/admin/agenda">
-                    {stats.upcoming
-                      .map(
-                        (value) =>
-                          civilLabel(value.slice(0, 10)) + value.slice(10),
-                      )
-                      .join(' / ') || 'Ver agenda'}
-                  </Link>
-                </>
-              )}
-            </section>
-          </section>
+        <p>Sem consultas concluídas nestes meses.</p>
+      )}
+    </>
+  );
+}
+function Analysis({ s }: { s: Stats }) {
+  return (
+    <>
+      <h2>Atividade do mês</h2>
+      <dl>
+        {Object.entries(activity(s)).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <p>
+        Clientes novos tiveram a primeira consulta concluída neste mês. Os
+        recorrentes já tinham uma consulta concluída antes deste mês. Retornos
+        excluem cancelamentos.
+      </p>
+      <h2>Faturação por período</h2>
+      <dl>
+        {Object.entries({
+          'Dia escolhido': money(s.dayPriced ? s.todayRevenue : null),
+          'Semana de segunda a domingo': money(
+            s.weekPriced ? s.weekRevenue : null,
+          ),
+        }).map(([k, v]) => (
+          <div key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
+      </dl>
+      <h2>Serviços e combinações</h2>
+      <p>
+        O valor de uma consulta com vários serviços pertence à combinação
+        completa.
+      </p>
+      {!s.groups.length && <p>Sem consultas concluídas neste mês.</p>}
+      {s.groups.map((g) => (
+        <div className="breakdown" key={g.name}>
+          <strong>{g.name}</strong>
+          <span>
+            {g.count} {g.count === 1 ? 'consulta' : 'consultas'} · {g.priced}{' '}
+            com valor
+          </span>
+          <b>{money(g.priced ? g.value : null)}</b>
         </div>
+      ))}
+      <h2>Horas mais procuradas</h2>
+      <p>Marcações por hora de início, sem cancelamentos. Hora de Lisboa.</p>
+      {s.hours.length ? (
+        s.hours.map((h) => (
+          <div className="hour" key={h.hour}>
+            <time>{h.hour}</time>
+            <span>
+              <i style={{ width: (h.count / s.hours[0].count) * 100 + '%' }} />
+            </span>
+            <b>{h.count}</b>
+          </div>
+        ))
+      ) : (
+        <p>Sem marcações neste período.</p>
+      )}
+      <button className="export" onClick={() => exportCsv(s)}>
+        <Download size={18} />
+        Exportar relatório mensal (CSV)
+      </button>
+    </>
+  );
+}
+export default function Dashboard() {
+  const [s, set] = useState<Stats | null>(null),
+    [error, fail] = useState(false),
+    [filter, change] = useState(''),
+    [retry, repeat] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    let busy = false;
+    async function load() {
+      if (document.hidden || busy) return;
+      busy = true;
+      try {
+        const res = await fetch(
+          API_URL +
+            '/appointments/dashboard/stats?date=' +
+            (filter || lisbonDay()),
+          {
+            signal: controller.signal,
+            cache: 'no-store',
+            headers: {
+              Authorization: 'Bearer ' + localStorage.getItem('admin_token'),
+            },
+          },
+        );
+        if (!res.ok) throw new Error();
+        const data = await res.json();
+        if (!controller.signal.aborted) {
+          set(data);
+          fail(false);
+        }
+      } catch {
+        if (!controller.signal.aborted) fail(true);
+      } finally {
+        busy = false;
+      }
+    }
+    void load();
+    const timer = setInterval(load, 60000);
+    document.addEventListener('visibilitychange', load);
+    return () => {
+      controller.abort();
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', load);
+    };
+  }, [filter, retry]);
+  return (
+    <main className="management">
+      <div className="dashHead">
+        <div>
+          <p className="dateLabel">
+            {civilLabel(lisbonDay(), {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            })}
+          </p>
+          <h1>Visão geral</h1>
+        </div>
+        <Link href="/admin/agenda">
+          Abrir agenda <ArrowUpRight size={18} />
+        </Link>
+      </div>
+      {error ? (
+        <p role="alert">
+          Não foi possível atualizar o painel.{' '}
+          <button
+            className="underline"
+            onClick={() => {
+              fail(false);
+              repeat(retry + 1);
+            }}
+          >
+            Tentar novamente
+          </button>
+        </p>
+      ) : !s ? (
+        <p role="status">A carregar o painel…</p>
+      ) : (
+        <>
+          <Daily stats={s} />
+          <section className="report">
+            <div className="period">
+              <label>
+                Data de referência
+                <input
+                  type="date"
+                  value={filter || s.date}
+                  onChange={(e) => change(e.target.value)}
+                />
+              </label>
+              <button className="underline" onClick={() => change('')}>
+                Hoje
+              </button>
+            </div>
+            {(filter || lisbonDay()) !== s.date ? (
+              <p role="status">A atualizar…</p>
+            ) : (
+              <Performance s={s} />
+            )}
+            <details className="fullReport">
+              <summary>Relatório completo</summary>
+              {(filter || lisbonDay()) === s.date && <Analysis s={s} />}
+            </details>
+          </section>
+        </>
       )}
     </main>
   );

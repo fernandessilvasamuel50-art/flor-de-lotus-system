@@ -2,8 +2,9 @@ import { LayeredArt } from '@/components/layered-art';
 import { Botanical } from '@/components/botanical';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, MapPin, ArrowUpRight } from 'lucide-react';
+import { ArrowRight, MapPin } from 'lucide-react';
 
+import { PriceBranch } from '@/components/price-branch';
 import { mapUrl } from '@/components/site-footer';
 export default function HomePage() {
   return (
@@ -39,27 +40,11 @@ export default function HomePage() {
               fill
               sizes="(max-width:760px) 85vw, 480px"
             />
-            <Link href="/sobre" className="seal" aria-label="Conheça Roseli">
-              <svg viewBox="0 0 120 120" aria-hidden>
-                <defs>
-                  <path
-                    id="circle"
-                    d="M60,60m-45,0a45,45 0 1,1 90,0a45,45 0 1,1 -90,0"
-                  />
-                </defs>
-                <text>
-                  <textPath href="#circle" textLength="280">
-                    SUBLIME PÉS ✦ ALBUFEIRA ✦{' '}
-                  </textPath>
-                </text>
-              </svg>
-              <ArrowUpRight strokeWidth={1.15} size={42} />
-            </Link>
           </div>
         </div>
       </section>
+      <PriceBranch />
       <section className="moments wrap">
-        <p className="eyebrow">Os nossos serviços</p>
         <h2>
           Um momento <em>para si</em>
         </h2>
@@ -68,17 +53,17 @@ export default function HomePage() {
             [
               'podologia',
               'Podologia',
-              'Avaliação das unhas e da pele dos pés, com cuidados para aliviar o desconforto ao caminhar.',
+              'Cuidado das unhas e da pele, a pensar no conforto de cada passo.',
             ],
             [
               'spa',
               'Bem-estar',
-              'A pressão localizada da reflexologia podal ou o banho morno e a massagem do SPA dos pés.',
+              'Pressão suave na planta dos pés ou um banho morno seguido de massagem.',
             ],
             [
               'manicure',
               'Estética',
-              'Manicure e pedicure com verniz gel, da preparação das unhas ao acabamento na cor que escolher.',
+              'Manicure e pedicure com verniz gel, na cor que mais gosta de usar.',
             ],
           ].map(([kind, title, text]) => (
             <article key={kind}>
@@ -89,7 +74,7 @@ export default function HomePage() {
           ))}
         </div>
         <Link href="/agendamento" className="textlink">
-          Ver preços e horários <ArrowRight size={18} />
+          Escolher um horário <ArrowRight size={18} />
         </Link>
       </section>
       <div className="location">

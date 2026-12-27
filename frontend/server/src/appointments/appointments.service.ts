@@ -569,6 +569,8 @@ export class AppointmentsService {
       throw new BadRequestException('Data inválida.');
     const rows = await this.prisma.appointment.findMany({
       select: {
+        id: true,
+        endTime: true,
         customerId: true,
         status: true,
         appointmentDate: true,
@@ -580,6 +582,9 @@ export class AppointmentsService {
     });
     return {
       ...report(rows, date),
+      unread: await this.prisma.message.count({
+        where: { senderType: 'CUSTOMER', readAt: null },
+      }),
       totalCustomers: await this.prisma.customer.count(),
     };
   }

@@ -177,6 +177,8 @@ export default function SolicitacoesPage() {
 
   useEffect(() => {
     const initialLoad = requestAnimationFrame(() => {
+      if (new URLSearchParams(location.search).get('estado') === 'COMPLETED')
+        setActiveFilter('COMPLETED');
       void loadData();
     });
     return () => cancelAnimationFrame(initialLoad);
@@ -351,29 +353,31 @@ export default function SolicitacoesPage() {
           </button>
 
           <button
-            onClick={() =>
-              setRescheduleId(
-                rescheduleId === appointment.id ? null : appointment.id,
-              )
-            }
-            className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
-          >
-            Reagendar
-          </button>
-
-          <button
-            onClick={() => handleCancel(appointment.id)}
-            className="rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E7D6C7]"
-          >
-            Cancelar
-          </button>
-
-          <button
             onClick={() => openAnalysisModal(appointment)}
             className="rounded-full bg-[#E9DED2] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E9DED2]/80"
           >
             Analisar
           </button>
+          <details>
+            <summary>Outras ações</summary>
+            <button
+              onClick={() =>
+                setRescheduleId(
+                  rescheduleId === appointment.id ? null : appointment.id,
+                )
+              }
+              className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
+            >
+              Reagendar
+            </button>
+
+            <button
+              onClick={() => handleCancel(appointment.id)}
+              className="destructive rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E7D6C7]"
+            >
+              Cancelar
+            </button>
+          </details>
         </>
       );
     }
@@ -412,7 +416,7 @@ export default function SolicitacoesPage() {
     return (
       <button
         onClick={() => handleDelete(appointment.id)}
-        className="rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E7D6C7]"
+        className="destructive rounded-full bg-[#EFE4D8] px-5 py-2.5 text-sm font-medium text-[#7A624D] shadow-sm transition hover:bg-[#E7D6C7]"
       >
         Eliminar
       </button>
@@ -427,12 +431,11 @@ export default function SolicitacoesPage() {
         </p>
         <h1 className="text-4xl font-semibold">Central de atendimentos</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-          Gerencie pedidos pendentes, confirmadas, reagendadas, concluídas,
-          canceladas e não comparecimentos.
+          Consulte os pedidos por estado e confirme as marcações.
         </p>
       </div>
 
-      <div className="mb-6 flex flex-wrap gap-3">
+      <div className="requestFilters mb-6 flex flex-wrap gap-3">
         {[
           ['PENDING', 'Pendentes'],
           ['CONFIRMED', 'Confirmados'],
@@ -443,6 +446,7 @@ export default function SolicitacoesPage() {
         ].map(([value, label]) => (
           <button
             key={value}
+            aria-pressed={activeFilter === value}
             onClick={() => setActiveFilter(value as StatusFilter)}
             className={`rounded-full px-4 py-2 text-sm font-medium transition ${
               activeFilter === value
@@ -463,7 +467,7 @@ export default function SolicitacoesPage() {
 
       {loading ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
-          A carregar atendimentos...
+          A carregar os pedidos…
         </div>
       ) : filteredAppointments.length === 0 ? (
         <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
@@ -497,7 +501,7 @@ export default function SolicitacoesPage() {
 
                       {needsAnalysis && appointment.estimatedMin == null && (
                         <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-800 ring-1 ring-amber-300">
-                          Precisa de análise
+                          A avaliar
                         </span>
                       )}
                     </div>
@@ -579,7 +583,7 @@ export default function SolicitacoesPage() {
                     </div>
                   </div>
 
-                  <div className="flex flex-wrap gap-3">
+                  <div className="requestActions flex flex-wrap gap-3">
                     <VisitActions visit={appointment} done={loadData} />
                     {renderActions(appointment)}
                   </div>

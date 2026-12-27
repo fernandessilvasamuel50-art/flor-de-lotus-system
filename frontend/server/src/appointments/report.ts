@@ -1,5 +1,7 @@
 import { clinicDate, clinicTime, dayKey } from './clinic';
 type Row = {
+  id?: string;
+  endTime?: string;
   status: string;
   customerId: string;
   appointmentDate: Date;
@@ -70,9 +72,79 @@ export function report(rows: Row[], date: string, now = new Date()) {
     .map((v) => v.key + ' · ' + v.startTime)
     .sort()
     .slice(0, 4);
+
+  const nowDay = clinicDate(now);
+  const scheduled = visits
+    .filter((v) => ['CONFIRMED', 'RESCHEDULED'].includes(v.status))
+    .sort((a, b) => (a.key + a.startTime).localeCompare(b.key + b.startTime));
+  const nextVisit = scheduled.find((v) => v.key + v.startTime >= instant);
+  const today = visits.filter((v) => v.key === nowDay);
+  const remaining = scheduled.filter((v) => v.key === nowDay);
+  const overdueReturns = scheduled.filter(
+    (v) => v.originalId && v.key + (v.endTime || v.startTime) < instant,
+  );
+  const pendingReturns = visits.filter(
+    (v) => v.originalId && v.status === 'PENDING',
+  );
+  const summary = (v: (typeof visits)[number]) => ({
+    id: v.id,
+    day: v.key,
+    time: v.startTime,
+    service: combination(v),
+    isReturn: !!v.originalId,
+  });
+  // Compare equal numbers of civil days, including in February and partial months.
+  const prev = trend[4].name;
+  const lastDay = (m: string) =>
+    new Date(Date.parse(m + '-01') + 32 * 86400000);
+  const monthLength = (m: string) => {
+    const d = lastDay(m);
+    d.setUTCDate(0);
+    return d.getUTCDate();
+  };
+  const days =
+    month > nowDay.slice(0, 7)
+      ? 0
+      : Math.min(
+          monthLength(prev),
+          month === nowDay.slice(0, 7)
+            ? Number(nowDay.slice(-2))
+            : monthLength(month),
+        );
+  const period = (m: string) =>
+    group(
+      m,
+      visits.filter(
+        (v) =>
+          done(v) && v.key.startsWith(m) && Number(v.key.slice(-2)) <= days,
+      ),
+    );
+  const hours = new Map<string, number>();
+  for (const v of current) {
+    if (v.status === 'CANCELLED') continue;
+    const hour = v.startTime.slice(0, 2) + ':00';
+    hours.set(hour, (hours.get(hour) ?? 0) + 1);
+  }
   return {
     date,
     upcoming,
+    operation: {
+      day: nowDay,
+      next: nextVisit ? summary(nextVisit) : null,
+      today: today.filter(
+        (v) => !['CANCELLED', 'NO_SHOW', 'PENDING'].includes(v.status),
+      ).length,
+      completed: today.filter(done).length,
+      remaining: remaining.map(summary),
+      pending: visits.filter((v) => v.status === 'PENDING').length,
+      overdueReturns: overdueReturns.map(summary),
+      pendingReturns: pendingReturns.length,
+    },
+    comparison: { days, current: period(month), previous: period(prev) },
+    hours: Array.from(hours, ([hour, count]) => ({ hour, count })).sort(
+      (a, b) => b.count - a.count || a.hour.localeCompare(b.hour),
+    ),
+
     todayCount: visits.filter((v) => v.key === date).length,
     weekCount: week.length,
     monthCount: current.length,

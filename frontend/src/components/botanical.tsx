@@ -27,7 +27,7 @@ export function Leaf({
       <path
         d={blade}
         fill={variant % 3 ? '#bb7656' : '#92745e'}
-        fillOpacity={0.11 + (variant % 4) * 0.046}
+        fillOpacity={0.16 + (variant % 4) * 0.046}
       />
       <path d={vein} strokeOpacity=".85" />
     </g>
@@ -79,7 +79,7 @@ export function Botanical() {
   useEffect(() => {
     const root = svg.current!.parentElement!;
     const photo = root.querySelector('.portrait')!;
-    const services = root.querySelector('.moments')!;
+    const services = root.querySelector('.tariffs')!;
     function fit() {
       const r = root.getBoundingClientRect(),
         p = photo.getBoundingClientRect(),
@@ -107,7 +107,7 @@ export function Botanical() {
       const t = i / 240,
         p = path.getPointAtLength(t * length);
       const radius =
-        (box.width < 600 ? 1.03 : 1.42) *
+        (box.width < 600 ? 1.14 : 1.68) *
         (1 - 0.63 * t + 0.14 * Math.sin(t * 25));
       borders[0].push(p.x - radius + ',' + p.y);
       borders[1].unshift(p.x + radius + ',' + p.y);
@@ -176,7 +176,7 @@ export function Botanical() {
     };
   }, [box]);
   const { width: w, height: h, top: t, edge, join: j } = box;
-  const rail = Math.min(w * 0.052, 92),
+  const rail = Math.min(w * 0.047, 92),
     x = w - rail;
   const y = j - t;
   const bend = Math.min(edge * 0.61, 175);
