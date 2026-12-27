@@ -1,4 +1,6 @@
 'use client';
+import { ClinicFilm } from '@/components/clinic-film';
+
 import { Sprout } from '@/components/sprout';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -39,16 +41,7 @@ export default function Sobre() {
             </Link>
           </div>
         </div>
-        <div className="aboutLogo">
-          <Image
-            src="/gabinete.png"
-            width={576}
-            height={1024}
-            priority
-            alt="Cadeira de atendimento no gabinete da Sublime Pés em Albufeira"
-          />
-          <Sprout />
-        </div>
+        <ClinicFilm />
       </section>
       <section className="gallery">
         <h2>

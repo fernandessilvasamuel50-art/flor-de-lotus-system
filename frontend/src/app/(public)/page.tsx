@@ -1,35 +1,14 @@
-import { Illustration } from '@/components/illustration';
+import { LayeredArt } from '@/components/layered-art';
+import { Botanical } from '@/components/botanical';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight, MapPin, ArrowUpRight } from 'lucide-react';
 
 import { mapUrl } from '@/components/site-footer';
-function Branch() {
-  return (
-    <svg
-      className="sprig"
-      viewBox="0 0 220 420"
-      aria-hidden
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.25"
-    >
-      <path d="M10 420 Q154 288 139 98" />
-      {[0, 1, 2, 3, 4].map((i) => (
-        <g
-          key={i}
-          transform={`translate(${[56, 92, 116, 132, 140][i]} ${[370, 314, 258, 202, 146][i]}) rotate(${30 - i * 8})`}
-        >
-          <path d="M0 0Q-59 -27 -66 -99Q-18 -83 0 0Q-47 -34 -66 -99M0 -24Q12 -91 65 -112Q53 -42 0 -24Q45 -69 65 -112" />
-        </g>
-      ))}
-      <path d="M140 99Q109 56 136 3Q163 61 140 99L136 3" />
-    </svg>
-  );
-}
 export default function HomePage() {
   return (
-    <main>
+    <main className="home">
+      <Botanical />
       <section className="hero">
         <div className="wrap intro">
           <div className="hello">
@@ -53,7 +32,6 @@ export default function HomePage() {
             </div>
           </div>
           <div className="portrait">
-            <Branch />
             <Image
               src="/roseli.jpg"
               alt="Roseli, profissional da Sublime Pés, com os instrumentos de podologia"
@@ -104,7 +82,7 @@ export default function HomePage() {
             ],
           ].map(([kind, title, text]) => (
             <article key={kind}>
-              <Illustration kind={kind} full />
+              <LayeredArt kind={kind} />
               <h3>{title}</h3>
               <p>{text}</p>
             </article>
@@ -113,7 +91,6 @@ export default function HomePage() {
         <Link href="/agendamento" className="textlink">
           Ver preços e horários <ArrowRight size={18} />
         </Link>
-        <Branch />
       </section>
       <div className="location">
         <div className="wrap">

@@ -1,4 +1,5 @@
 'use client';
+import { ChatWidget } from '@/components/chat-widget';
 import { Sprout } from '@/components/sprout';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -48,6 +49,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <div className="tools">
+          <ChatWidget />
           <Link
             className="profile"
             aria-label={signed ? 'Minha conta' : 'Entrar'}
