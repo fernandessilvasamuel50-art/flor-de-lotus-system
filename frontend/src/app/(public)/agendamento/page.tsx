@@ -443,12 +443,22 @@ export default function AgendamentoPage() {
               ) : services.length ? (
                 <div>
                   {services.map((s) => (
-                    <Treatment
-                      key={s.id}
-                      service={s}
-                      selected={selectedServiceIds.includes(s.id)}
-                      toggle={() => toggleService(s.id)}
-                    />
+                    <div key={s.id}>
+                      <Treatment
+                        service={s}
+                        selected={selectedServiceIds.includes(s.id)}
+                        toggle={() => toggleService(s.id)}
+                      />
+                      {selectedServiceIds.includes(s.id) && (
+                        <a
+                          className="jumpRecap"
+                          href="#booking-summary"
+                          onClick={() => expand(true)}
+                        >
+                          Ver resumo e horários
+                        </a>
+                      )}
+                    </div>
                   ))}
                 </div>
               ) : (
@@ -675,6 +685,8 @@ export default function AgendamentoPage() {
         <aside
           hidden={step === 0 && !services.length}
           className="summary"
+          id="booking-summary"
+          tabIndex={-1}
           data-dock={step === 0 && selectedServices.length > 0}
           data-expanded={expanded}
         >

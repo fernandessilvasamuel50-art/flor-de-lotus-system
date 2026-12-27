@@ -2,10 +2,10 @@ import { LayeredArt } from '@/components/layered-art';
 import { Botanical } from '@/components/botanical';
 import Link from 'next/link';
 import Image from 'next/image';
-import { ArrowRight, MapPin } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { PriceBranch } from '@/components/price-branch';
-import { mapUrl } from '@/components/site-footer';
+
 export default function HomePage() {
   return (
     <main className="home">
@@ -73,17 +73,11 @@ export default function HomePage() {
             </article>
           ))}
         </div>
-        <Link href="/agendamento" className="textlink">
+      </section>
+      <div className="bookingInvite">
+        <Link href="/agendamento" className="cta">
           Escolher um horário <ArrowRight size={18} />
         </Link>
-      </section>
-      <div className="location">
-        <div className="wrap">
-          <a href={mapUrl}>
-            <MapPin size={18} /> Rua Mouzinho de Albuquerque, Loja D{' '}
-            <span>· Albufeira</span>
-          </a>
-        </div>
       </div>
     </main>
   );

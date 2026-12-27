@@ -119,9 +119,15 @@ export function report(rows: Row[], date: string, now = new Date()) {
           done(v) && v.key.startsWith(m) && Number(v.key.slice(-2)) <= days,
       ),
     );
+  const demand = new Map<string, number>();
   const hours = new Map<string, number>();
   for (const v of current) {
     if (v.status === 'CANCELLED') continue;
+    for (const name of new Set(
+      v.services.map((item) => item.service.name.trim()),
+    )) {
+      demand.set(name, (demand.get(name) ?? 0) + 1);
+    }
     const hour = v.startTime.slice(0, 2) + ':00';
     hours.set(hour, (hours.get(hour) ?? 0) + 1);
   }
@@ -141,6 +147,9 @@ export function report(rows: Row[], date: string, now = new Date()) {
       pendingReturns: pendingReturns.length,
     },
     comparison: { days, current: period(month), previous: period(prev) },
+    demand: Array.from(demand, ([name, count]) => ({ name, count })).sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name, 'pt'),
+    ),
     hours: Array.from(hours, ([hour, count]) => ({ hour, count })).sort(
       (a, b) => b.count - a.count || a.hour.localeCompare(b.hour),
     ),

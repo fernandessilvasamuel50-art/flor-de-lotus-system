@@ -1,253 +1,123 @@
 'use client';
-
-import { useId, useEffect, useRef, useState } from 'react';
-
-// Petioles, leaf outlines and midribs share the same origin.
-export function Leaf({
-  size,
-  angle,
-  variant = 0,
+import { useEffect, useRef } from 'react';
+const pieces = {
+  caule: [652, 137, 90],
+  bifurcacao: [546, 179, 151],
+  folha: [551, 193, 133],
+  broto: [516, 113, 78],
+  raminho: [426, 300, 180],
+  ramo: [622, 290, 190],
+} as const;
+// Coordinates locate the petiole in each transparent, trimmed image.
+function Piece({
+  name,
+  x = 0,
+  y = 0,
+  width,
+  angle = 0,
+  flip = false,
 }: {
-  size: number;
-  angle: number;
-  variant?: number;
+  name: keyof typeof pieces;
+  x?: number;
+  y?: number;
+  width: number;
+  angle?: number;
+  flip?: boolean;
 }) {
-  const shapes = [
-    ['M7 0 C19 -10 26 -21 59 -13 C48 -10 32 14 7 0Z', 'M0 0 Q26 0 49 -11'],
-    ['M7 0 C25 -17 39 -4 60 3 Q25 19 7 0Z', 'M0 0 Q24 -2 51 3'],
-    ['M7 0 C20 -3 32 -23 57 -19 C40 -10 36 8 7 0Z', 'M0 0 Q26 0 47 -15'],
-    ['M7 0 Q21 -11 40 -3 Q54 3 59 0 C41 16 20 9 7 0Z', 'M0 0 Q24 -1 49 3'],
-  ];
-  const [blade, vein] = shapes[variant % 4];
+  const [w, h, base] = pieces[name];
   return (
     <g
-      transform={`rotate(${angle}) scale(${size / 60})`}
-      strokeWidth={Math.min(5, 80 / size)}
+      transform={`translate(${x} ${y}) rotate(${angle}) scale(${width / w} ${((flip ? -1 : 1) * width) / w})`}
     >
-      <path
-        d={blade}
-        fill={variant % 3 ? '#bb7656' : '#92745e'}
-        fillOpacity={0.16 + (variant % 4) * 0.046}
-      />
-      <path d={vein} strokeOpacity=".85" />
+      <g
+        className={
+          name === 'caule' || name === 'bifurcacao' ? 'wood' : 'foliage'
+        }
+      >
+        <image
+          href={'/botanica/' + name + '.webp'}
+          x="-4"
+          y={-base}
+          width={w}
+          height={h}
+        />
+      </g>
     </g>
   );
 }
-const directions = [1, -1, -1, 1, -1, 1, 1];
-function Shoot({ index, scale }: { index: number; scale: number }) {
-  const mirror = directions[index % 7];
-  const length = [57, 44, 69, 51, 63][index % 5];
+export function OliveSpray() {
   return (
-    <g
-      transform={`scale(${mirror * scale},${scale}) rotate(${[5, 16, -6, 10, -2][index % 5]})`}
-      strokeWidth="1.7"
-    >
-      <path
-        d="M0 0 C8 17 32 21 39 53 Q30 27 13 19 Q4 13 0 0"
-        fill="currentColor"
-        strokeWidth=".6"
-      />
-      <g transform="translate(39,53)">
-        <Leaf size={length} angle={64 + (index % 3) * 7} variant={index} />
-      </g>
-      <g transform="translate(19.875,20.875)">
-        <Leaf
-          size={length * 0.86}
-          angle={index % 2 ? 12 : 24}
-          variant={index + 1}
-        />
-      </g>
-      {index % 3 !== 1 && (
-        <g transform="translate(30.52,33.47)">
-          <Leaf size={length * 0.72} angle={105} variant={index + 2} />
-        </g>
-      )}
-    </g>
+    <svg className="oliveSpray" aria-hidden="true" viewBox="-9 -104 440 175">
+      <Piece name="caule" width={235} />
+      <Piece name="folha" x={40} y={-15} width={78} angle={-56} />
+      <Piece name="raminho" x={111} y={-4} width={113} angle={23} />
+      <Piece name="broto" x={158} y={13} width={54} angle={-43} />
+      <Piece name="bifurcacao" x={231} y={-28} width={105} angle={18} />
+      <Piece name="ramo" x={322} y={-29} width={97} angle={-15} />
+      <Piece name="folha" x={330} y={2} width={57} angle={21} />
+    </svg>
   );
 }
 export function Botanical() {
-  const mask = useId();
-  const svg = useRef<SVGSVGElement>(null);
-  const stem = useRef<SVGPathElement>(null);
-  const [box, setBox] = useState({
-    width: 0,
-    height: 0,
-    top: 0,
-    edge: 0,
-    join: 0,
-  });
+  const host = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    const root = svg.current!.parentElement!;
-    const photo = root.querySelector('.portrait')!;
-    const services = root.querySelector('.tariffs')!;
-    function fit() {
-      const r = root.getBoundingClientRect(),
-        p = photo.getBoundingClientRect(),
-        s = services.getBoundingClientRect();
-      setBox({
-        width: r.width,
-        height: r.height,
-        top: p.top - r.top + p.height * 0.12,
-        edge: r.right - p.right,
-        join: s.top - r.top,
-      });
-    }
-    const observer = new ResizeObserver(fit);
-    [root, photo, services].forEach((e) => observer.observe(e));
-    fit();
-    return () => observer.disconnect();
-  }, []);
-  useEffect(() => {
-    const svgEl = svg.current!,
-      path = stem.current;
-    if (!path) return;
-    const length = path.getTotalLength();
-    const borders = [[], []] as string[][];
-    for (let i = 0; i <= 240; i++) {
-      const t = i / 240,
-        p = path.getPointAtLength(t * length);
-      const radius =
-        (box.width < 600 ? 1.14 : 1.68) *
-        (1 - 0.63 * t + 0.14 * Math.sin(t * 25));
-      borders[0].push(p.x - radius + ',' + p.y);
-      borders[1].unshift(p.x + radius + ',' + p.y);
-    }
-    svgEl
-      .querySelector('[data-stalk]')!
-      .setAttribute('d', 'M' + borders.flat().join(' L') + 'Z');
-    const leaves = Array.from(
-      svgEl.querySelectorAll<SVGGElement>('[data-bud]'),
-    );
-    leaves.forEach((el) => {
-      const point = path.getPointAtLength(Number(el.dataset.bud) * length);
-      // Limit each shoot to its own margin, including the curve of the stem.
-      const left = el.dataset.left === 'true';
-      const room = left
-        ? point.x -
-          box.width +
-          (point.y < box.join ? box.edge : box.width * 0.105)
-        : box.width - point.x;
-      const fit = Math.max(
-        0.1,
-        Math.min(1, (room - 3) / (Number(el.dataset.scale) * 90)),
-      );
-      el.setAttribute(
-        'transform',
-        `translate(${point.x},${point.y}) scale(${fit},1)`,
-      );
-    });
+    const el = host.current!;
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     let frame = 0;
-    function paint() {
+    function draw() {
       frame = 0;
-      const r = svgEl.getBoundingClientRect();
-      const progress = reduce.matches
+      const box = el.getBoundingClientRect();
+      const ratio = reduce.matches
         ? 1
-        : Math.max(
-            0,
-            Math.min(
-              1,
-              (innerHeight * 0.91 - r.top - box.top) /
-                Math.max(1, r.height - box.top - innerHeight * 0.09),
-            ),
-          );
-      path!.style.strokeDashoffset = String(1 - progress);
-      leaves.forEach((el) => {
-        const growth = Math.min(
-          1,
-          Math.max(0, (progress - Number(el.dataset.bud)) * 17),
-        );
-        el.firstElementChild!.setAttribute('transform', `scale(${growth})`);
-      });
-      svgEl.style.visibility = 'visible';
+        : Math.max(0, Math.min(1, (innerHeight * 0.93 - box.top) / box.height));
+      el.style.setProperty('--concealed', (1 - ratio) * 100 + '%');
     }
     function update() {
-      if (!frame) frame = requestAnimationFrame(paint);
+      if (!frame) frame = requestAnimationFrame(draw);
     }
-    paint();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    draw();
     window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
     reduce.addEventListener('change', update);
     return () => {
       window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
       reduce.removeEventListener('change', update);
+      observer.disconnect();
       cancelAnimationFrame(frame);
     };
-  }, [box]);
-  const { width: w, height: h, top: t, edge, join: j } = box;
-  const rail = Math.min(w * 0.047, 92),
-    x = w - rail;
-  const y = j - t;
-  const bend = Math.min(edge * 0.61, 175);
-  const d = `M${w - edge * 1.05} ${t} C${w - edge + bend} ${t + y * 0.21} ${w - edge * 0.84} ${t + y * 0.64} ${x} ${j} C${x + rail * 0.56} ${j + (h - j) * 0.29} ${x - rail * 0.64} ${j + (h - j) * 0.69} ${x} ${h - 42}`;
+  }, []);
   return (
-    <svg
-      ref={svg}
-      aria-hidden
-      className="botanical"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={1.35}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      {w > 0 && (
-        <>
-          <defs>
-            <mask
-              id={mask}
-              maskUnits="userSpaceOnUse"
-              x="0"
-              y="0"
-              width={w}
-              height={h}
-            >
-              <path
-                ref={stem}
-                d={d}
-                pathLength={1}
-                stroke="white"
-                strokeWidth="8"
-                strokeDasharray="1 1"
-              />
-            </mask>
-          </defs>
-          <path
-            data-stalk=""
-            fill="currentColor"
-            stroke="none"
-            mask={`url(#${mask})`}
-          />
-          {Array.from(
-            { length: Math.ceil((h - t) / (w < 760 ? 53 : 95)) },
-            (_, i) => {
-              const u =
-                ((i + 0.34 + 0.13 * Math.sin(i * 4)) * 0.943) /
-                Math.ceil((h - t) / (w < 760 ? 53 : 95));
-              const high = u < (y / (h - t)) * 0.72;
-              const scale =
-                Math.min(
-                  high ? edge * 0.004 : rail * 0.012,
-                  high ? 1.14 : 0.84,
-                ) *
-                (1 + 0.09 * Math.cos(i * 7));
-              return (
-                <g
-                  key={i}
-                  data-bud={u}
-                  data-left={directions[i % 7] < 0}
-                  data-scale={scale}
-                >
-                  <g>
-                    <Shoot index={i} scale={scale} />
-                  </g>
-                </g>
-              );
-            },
-          )}
-        </>
-      )}
-    </svg>
+    <div ref={host} aria-hidden="true" className="oliveRail">
+      <svg className="railSmall" viewBox="-8 -10 90 175">
+        <g transform="translate(52 4) rotate(102)">
+          <Piece name="ramo" width={131} />
+          <Piece name="broto" x={28} y={-8} width={40} angle={-40} />
+        </g>
+      </svg>
+      <svg className="railLarge" viewBox="0 0 185 800">
+        <g transform="translate(113 3) rotate(98)">
+          <Piece name="caule" width={240} />
+          <Piece name="raminho" x={66} y={-15} width={85} angle={47} />
+          <Piece name="broto" x={116} y={2} width={65} angle={-49} />
+          <Piece name="folha" x={155} y={12} width={72} angle={41} />
+          <g transform="translate(236 -29) rotate(8)">
+            <Piece name="bifurcacao" width={174} />
+            <Piece name="ramo" x={155} y={-46} width={96} angle={-28} />
+            <Piece name="broto" x={91} y={-25} width={45} angle={36} />
+            <g transform="translate(171 -3) rotate(-20)">
+              <Piece name="caule" width={191} flip />
+              <Piece name="raminho" x={45} y={13} width={75} angle={43} />
+              <Piece name="folha" x={130} y={-11} width={83} angle={-48} />
+              <g transform="translate(188 24) rotate(10)">
+                <Piece name="ramo" width={147} />
+                <Piece name="raminho" x={72} y={-13} width={74} angle={49} />
+                <Piece name="broto" x={45} y={-19} width={46} angle={-40} />
+              </g>
+            </g>
+          </g>
+        </g>
+      </svg>
+    </div>
   );
 }

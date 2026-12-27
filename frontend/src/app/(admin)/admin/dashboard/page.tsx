@@ -147,6 +147,8 @@ function exportCsv(s: Stats) {
       g.priced,
       g.priced ? g.value.toFixed(2).replace('.', ',') : '',
     ]),
+    ['Serviço', 'Marcações que incluem o serviço'],
+    ...s.demand.map((item) => [item.name, item.count]),
     ['Início da hora', 'Marcações não canceladas'],
     ...s.hours.map((g) => [g.hour, g.count]),
   ];
@@ -277,7 +279,21 @@ function Analysis({ s }: { s: Stats }) {
           </div>
         ))}
       </dl>
-      <h2>Serviços e combinações</h2>
+      <h2>Serviços mais procurados</h2>
+      <p>Marcações que incluem cada serviço, excluindo cancelamentos.</p>
+      {s.demand.length ? (
+        s.demand.map((item) => (
+          <div className="breakdown" key={item.name}>
+            <strong>{item.name}</strong>
+            <span>
+              {item.count} {item.count === 1 ? 'marcação' : 'marcações'}
+            </span>
+          </div>
+        ))
+      ) : (
+        <p>Sem marcações no período.</p>
+      )}
+      <h2>Faturação por serviço ou combinação</h2>
       <p>
         O valor de uma consulta com vários serviços pertence à combinação
         completa.
