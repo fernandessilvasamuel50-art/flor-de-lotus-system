@@ -15,6 +15,14 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     '/api/*': ['./server/dist/src/**/*.js', './node_modules/.prisma/client/**'],
   },
+  async redirects() {
+    if (process.env.VERCEL_ENV !== 'preview' || (process.env.DATABASE_URL && process.env.JWT_SECRET)) return [];
+    return ['/agendamento', '/cliente/:path*', '/admin/:path*'].map((source) => ({
+      source,
+      destination: 'https://sublimepes.agendaclinte.com.br' + source,
+      permanent: false,
+    }));
+  },
   async headers() {
     return [{ source: '/:path*', headers: [
       { key: 'X-Content-Type-Options', value: 'nosniff' },
