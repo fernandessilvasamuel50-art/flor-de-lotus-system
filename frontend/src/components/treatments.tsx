@@ -50,6 +50,23 @@ export function Treatment({
 }) {
   const item = items[rank(s)];
 
+  const supplied = (s.description || '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+    .trim();
+  let details = supplied;
+  if (
+    item?.name === 'reflexologia' &&
+    supplied.includes('equilíbrio energético')
+  ) {
+    details =
+      'A sessão inclui pressão manual em diferentes zonas dos pés. A reflexologia associa essas zonas a partes do corpo segundo um mapa tradicional. É uma prática de bem-estar e não substitui uma avaliação clínica.';
+  } else if (
+    item?.name === 'spa' &&
+    supplied.includes('relaxamento profundo')
+  ) {
+    details =
+      'O cuidado começa com a higienização e um banho de água morna. Seguem-se a esfoliação da pele e uma massagem dos pés, num momento dedicado ao descanso.';
+  }
   const body = (
     <>
       <span className="lineIcon">
@@ -58,8 +75,8 @@ export function Treatment({
       <span className="serviceCopy">
         <strong>{s.name.trim()}</strong>
         <small>
-          {s.description?.trim() || item?.text}
-          {s.requiresImage && ' Inclua uma foto no pedido.'}
+          {item?.text || supplied.split('\n')[0]}
+          {s.requiresImage && ' Inclua uma fotografia no pedido.'}
         </small>
       </span>
       <span className="cost">
@@ -70,13 +87,23 @@ export function Treatment({
     </>
   );
   return (
-    <button
-      type="button"
-      className="treatment"
-      aria-pressed={selected}
-      onClick={toggle}
-    >
-      {body}
-    </button>
+    <div className="treatmentRow">
+      <button
+        type="button"
+        className="treatment"
+        aria-pressed={selected}
+        onClick={toggle}
+      >
+        {body}
+      </button>
+      {details && details !== item?.text && (
+        <details className="treatmentDetails">
+          <summary>
+            Detalhes <span className="sr-only">de {s.name}</span>
+          </summary>
+          <p>{details}</p>
+        </details>
+      )}
+    </div>
   );
 }

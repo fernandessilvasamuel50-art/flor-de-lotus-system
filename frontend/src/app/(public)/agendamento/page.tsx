@@ -53,6 +53,7 @@ export default function AgendamentoPage() {
   const [website, setWebsite] = useState('');
 
   // ESTADO PARA PREVIEW DE IMAGEM DA GALERIA
+  const [expanded, expand] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [step, setStep] = useState(0);
   const [retry, setRetry] = useState(0);
@@ -198,6 +199,7 @@ export default function AgendamentoPage() {
   const finalCustomerEmail = customerEmail.trim();
 
   function toggleService(serviceId: string) {
+    expand(false);
     if (
       services.find((s) => s.id === serviceId)?.requiresImage &&
       selectedServiceIds.includes(serviceId)
@@ -281,12 +283,14 @@ export default function AgendamentoPage() {
     );
 
     if (imageFile && imageFile.size > 4 * 1024 * 1024) {
-      setErrorMessage('A foto deve ter no máximo 4 MB.');
+      setErrorMessage('A fotografia deve ter no máximo 4 MB.');
       return;
     }
 
     if (requiresImage && !imageFile) {
-      setErrorMessage('Este serviço exige o envio de uma foto para análise.');
+      setErrorMessage(
+        'Este serviço exige o envio de uma fotografia para análise.',
+      );
       return;
     }
 
@@ -365,6 +369,7 @@ export default function AgendamentoPage() {
 
   const labels = ['Serviços', 'Data e hora', 'Dados'];
   function go(n: number) {
+    expand(false);
     setReviewed(false);
     setStep(n);
     setErrorMessage('');
@@ -630,7 +635,7 @@ export default function AgendamentoPage() {
                         }
                       />
                       {imageFile && (
-                        <small>Foto selecionada · {imageFile.name}</small>
+                        <small>Fotografia selecionada · {imageFile.name}</small>
                       )}
                     </label>
                     <label className="field">
@@ -647,38 +652,57 @@ export default function AgendamentoPage() {
             </>
           )}
         </div>
-        <aside className="summary">
-          <p className="eyebrow">A sua marcação</p>
-          {!selectedServices.length ? (
-            <p>Escolha um serviço para consultar a agenda.</p>
-          ) : (
-            <>
-              {selectedServices.map((s) => (
-                <div key={s.id} className="recap">
-                  <span>{s.name}</span>
-                  <strong>{price(s)}</strong>
-                  {step === 0 && (
-                    <button
-                      aria-label={'Remover ' + s.name}
-                      onClick={() => toggleService(s.id)}
-                    >
-                      <X size={17} />
-                    </button>
-                  )}
-                </div>
-              ))}
-              <p className="flex gap-2 items-center mt-5">
-                <Clock3 size={17} />
-                {totalDuration} minutos
-              </p>
-              {selectedDate && (
-                <p className="flex gap-2 items-center mt-2">
-                  <CalendarDays size={17} />
-                  {formatDate(selectedDate)} {selectedTime}
-                </p>
-              )}
-            </>
+        <aside
+          className="summary"
+          data-dock={step === 0 && selectedServices.length > 0}
+          data-expanded={expanded}
+        >
+          {step === 0 && selectedServices.length > 0 && (
+            <button
+              className="mobileRecap"
+              aria-controls="selected-treatments"
+              aria-expanded={expanded}
+              onClick={() => expand(!expanded)}
+            >
+              {expanded ? 'Fechar resumo' : 'Ver resumo'} ·{' '}
+              {selectedServices.length}{' '}
+              {selectedServices.length === 1 ? 'serviço' : 'serviços'} ·{' '}
+              {totalDuration} min
+            </button>
           )}
+          <div id="selected-treatments">
+            <p className="eyebrow">A sua marcação</p>
+            {!selectedServices.length ? (
+              <p>Escolha um serviço para consultar a agenda.</p>
+            ) : (
+              <>
+                {selectedServices.map((s) => (
+                  <div key={s.id} className="recap">
+                    <span>{s.name}</span>
+                    <strong>{price(s)}</strong>
+                    {step === 0 && (
+                      <button
+                        aria-label={'Remover ' + s.name}
+                        onClick={() => toggleService(s.id)}
+                      >
+                        <X size={17} />
+                      </button>
+                    )}
+                  </div>
+                ))}
+                <p className="flex gap-2 items-center mt-5">
+                  <Clock3 size={17} />
+                  {totalDuration} minutos
+                </p>
+                {selectedDate && (
+                  <p className="flex gap-2 items-center mt-2">
+                    <CalendarDays size={17} />
+                    {formatDate(selectedDate)} {selectedTime}
+                  </p>
+                )}
+              </>
+            )}
+          </div>
           {errorMessage && (
             <p className="mt-4 text-red-800" role="alert">
               {errorMessage}
