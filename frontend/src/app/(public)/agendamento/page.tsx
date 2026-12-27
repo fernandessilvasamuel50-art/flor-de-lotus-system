@@ -95,7 +95,7 @@ export default function AgendamentoPage() {
           data.filter((s) => ids.includes(s.id)).map((s) => s.id),
         );
       } catch {
-        setErrorMessage('Não foi possível carregar os serviços.');
+        if (active) setErrorMessage('Não foi possível carregar os serviços.');
       } finally {
         if (active) setLoadingServices(false);
       }
@@ -453,7 +453,9 @@ export default function AgendamentoPage() {
                 </div>
               ) : (
                 <div>
-                  Não foi possível apresentar serviços.{' '}
+                  <p role={errorMessage ? 'alert' : 'status'} className="mb-3">
+                    {errorMessage || 'De momento, não há serviços disponíveis.'}
+                  </p>
                   <button
                     className="underline"
                     onClick={() => {
@@ -663,6 +665,7 @@ export default function AgendamentoPage() {
           )}
         </div>
         <aside
+          hidden={step === 0 && !services.length}
           className="summary"
           data-dock={step === 0 && selectedServices.length > 0}
           data-expanded={expanded}
