@@ -16,7 +16,7 @@ import {
 const MAX_MESSAGE_LENGTH = 2000;
 
 function formatMessageTime(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat('pt-PT', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -38,7 +38,7 @@ function formatRelativeTime(value: string) {
 
   if (diffInHours < 48) return 'ontem';
 
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat('pt-PT', {
     day: '2-digit',
     month: '2-digit',
   }).format(new Date(value));

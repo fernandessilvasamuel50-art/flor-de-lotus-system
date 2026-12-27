@@ -15,7 +15,7 @@ import {
 const MAX_MESSAGE_LENGTH = 2000;
 
 function formatMessageTime(value: string) {
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat('pt-PT', {
     day: '2-digit',
     month: '2-digit',
     hour: '2-digit',
@@ -164,7 +164,7 @@ export default function ClienteMensagensPage() {
           <div className="h-[56dvh] min-h-[180px] overflow-y-auto bg-[#FCFAF8] px-4 py-6 sm:px-6">
             {loading ? (
               <div className="rounded-2xl border border-dashed border-[#DCCDBE] bg-white px-5 py-4 text-sm text-[#8B735C]">
-                Carregando mensagens...
+                A carregar mensagens…
               </div>
             ) : messages.length === 0 ? (
               <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
@@ -199,7 +199,7 @@ export default function ClienteMensagensPage() {
                         }`}
                       >
                         <p className="mb-2 text-xs font-semibold uppercase tracking-[0.18em] opacity-80">
-                          {isCustomer ? 'Você' : 'Sublime Pés'}
+                          {isCustomer ? 'Eu' : 'Sublime Pés'}
                         </p>
                         <p className="whitespace-pre-wrap break-words text-sm leading-6">
                           {message.content}
@@ -253,7 +253,7 @@ export default function ClienteMensagensPage() {
                   onClick={handleSubmit}
                   className="rounded-full bg-[#BFA58A] px-6 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {sending ? 'Enviando...' : 'Enviar'}
+                  {sending ? 'A enviar…' : 'Enviar'}
                 </button>
               </div>
             </div>

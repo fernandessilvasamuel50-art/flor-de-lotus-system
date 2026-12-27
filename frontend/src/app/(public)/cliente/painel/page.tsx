@@ -271,7 +271,7 @@ export default function ClientePainelPage() {
 
               <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
                 <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
-                  Meus dados
+                  Os meus dados
                 </p>
                 <h2 className="text-2xl font-semibold">Editar perfil</h2>
 
@@ -329,7 +329,7 @@ export default function ClientePainelPage() {
                     disabled={saving}
                     className="w-full rounded-full bg-[#BFA58A] px-5 py-3 text-sm font-medium text-white transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                   >
-                    {saving ? 'Salvando...' : 'Salvar alterações'}
+                    {saving ? 'A guardar…' : 'Guardar alterações'}
                   </button>
                 </form>
               </div>
@@ -342,7 +342,7 @@ export default function ClientePainelPage() {
                     Próximas marcações
                   </p>
                   <h2 className="text-2xl font-semibold">
-                    Acompanhe seus horários
+                    Consulte as suas marcações
                   </h2>
                 </div>
 

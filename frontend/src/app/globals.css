@@ -34,3 +34,20 @@ body {
     transition: none !important;
   }
 }
+:root {
+  --walnut: #614532;
+  --terracotta: #804933;
+}
+[class~='text-[#A98C72]'],
+[class~='text-[#8B735C]'],
+[class~='text-[#7A624D]'] {
+  color: var(--walnut);
+}
+[class~='bg-[#A98C72]'] {
+  background-color: var(--terracotta);
+}
+:focus-visible {
+  outline: 3px solid var(--wine);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 3px white;
+}

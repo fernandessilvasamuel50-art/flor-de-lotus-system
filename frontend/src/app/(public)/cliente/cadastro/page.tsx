@@ -63,7 +63,7 @@ export default function CadastroClientePage() {
       router.push(getRedirectPath('/cliente/painel'));
     } catch (error) {
       const message =
-        error instanceof Error ? error.message : 'Erro ao cadastrar cliente.';
+        error instanceof Error ? error.message : 'Não foi possível criar a conta.';
       setErrorMessage(message);
     } finally {
       setLoading(false);

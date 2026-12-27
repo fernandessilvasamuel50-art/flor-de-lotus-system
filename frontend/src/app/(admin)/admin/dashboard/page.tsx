@@ -119,7 +119,10 @@ export default function AdminDashboardPage() {
       </div>
 
       {errorMessage ? (
-        <div className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700">
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-red-200 bg-red-50 px-5 py-4 text-sm text-red-700"
+        >
           {errorMessage}
         </div>
       ) : null}
@@ -129,38 +132,133 @@ export default function AdminDashboardPage() {
           Tentar novamente
         </button>
       ) : loading ? (
-        <div className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm">
+        <div
+          role="status"
+          className="rounded-3xl border border-[#E8DDD1] bg-white p-6 shadow-sm"
+        >
           A carregar o painel…
         </div>
       ) : (
-        <div className="grid gap-6 2xl:grid-cols-[1.9fr_0.8fr]">
+        <div className="overview">
           <section className="space-y-6">
             <section className="report">
-              <label>
-                Data de referência
-                <input
-                  type="date"
-                  value={filter || stats?.date || ''}
-                  onChange={(e) => change(e.target.value)}
-                />
-              </label>
+              <div className="period">
+                <label>
+                  Data de referência
+                  <input
+                    type="date"
+                    value={filter || stats?.date || ''}
+                    onChange={(e) => change(e.target.value)}
+                  />
+                </label>
+                <button className="underline" onClick={() => change('')}>
+                  Hoje
+                </button>
+              </div>
               {stats && (
                 <>
-                  <button className="ml-3 underline" onClick={() => change('')}>
-                    Hoje
-                  </button>
-                  <h2>Marcações</h2>
+                  <dl className="primaryStats">
+                    <div>
+                      <dt>Marcações no dia</dt>
+                      <dd>{stats.todayCount}</dd>
+                    </div>
+                    <div>
+                      <dt>Faturação registada no mês</dt>
+                      <dd>
+                        {stats.completed > stats.missing
+                          ? formatCurrency(stats.monthRevenue)
+                          : '—'}
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Clientes únicos no mês</dt>
+                      <dd>{stats.unique}</dd>
+                    </div>
+                    <div>
+                      <dt>Consultas concluídas no mês</dt>
+                      <dd>{stats.completed}</dd>
+                    </div>
+                  </dl>
+                  <p>
+                    Valores cobrados, sem confirmação de pagamento. O traço
+                    indica ausência de registos.
+                  </p>
+                  <div className="operations">
+                    <aside className="today">
+                      <div className="mb-5">
+                        <h2 className="text-2xl font-semibold">
+                          Atendimentos do dia
+                        </h2>
+                      </div>
+
+                      {todayAppointments.length === 0 ? (
+                        <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
+                          Nenhum atendimento marcado para hoje.
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {todayAppointments.map((item) => (
+                            <div
+                              key={item.appointment?.id}
+                              className="flex items-center justify-between rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-3"
+                            >
+                              <p className="min-w-0 break-words pr-3 font-medium text-[#7A624D]">
+                                {item.appointment?.customer?.name ?? 'Cliente'}
+                              </p>
+
+                              <span className="shrink-0 rounded-full bg-[#F1E7DD] px-3 py-1 text-xs font-medium text-[#7A624D]">
+                                {item.time}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </aside>{' '}
+                    <div className="alerts">
+                      <div className="mb-5">
+                        <h2 className="text-2xl font-semibold">Avisos</h2>
+                        <Link
+                          className="text-sm underline"
+                          href="/admin/solicitacoes"
+                        >
+                          Ver pedidos
+                        </Link>
+                      </div>
+
+                      {notifications.length === 0 ? (
+                        <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
+                          Nenhuma notificação no momento.
+                        </div>
+                      ) : (
+                        <div className="space-y-3">
+                          {notifications.map((notification, index) => (
+                            <div
+                              key={`${notification.type}-${index}`}
+                              className="rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-4"
+                            >
+                              <p className="font-semibold text-[#7A624D]">
+                                {notification.title}
+                              </p>
+                              <p className="mt-1 text-sm leading-6 text-[#8B735C]">
+                                {notification.description}
+                              </p>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <h2>Atividade no período</h2>
                   <dl>
                     {Object.entries({
-                      Dia: stats.todayCount,
-                      Semana: stats.weekCount,
-                      Mês: stats.monthCount,
-                      'Concluídas no mês': stats.completed,
+                      'Na semana': stats.weekCount,
+                      Marcações: stats.monthCount,
+
                       Pendentes: stats.pendingCount,
                       Canceladas: stats.cancelled,
                       Faltas: stats.absent,
                       Retornos: stats.returns,
-                      'Clientes atendidos': stats.unique,
+
                       Novos: stats.unique - stats.repeat,
                       Recorrentes: stats.repeat,
                     }).map(([k, v]) => (
@@ -200,9 +298,12 @@ export default function AdminDashboardPage() {
                   </p>
                   <dl>
                     {Object.entries({
-                      Dia: stats.todayRevenue,
-                      Semana: stats.weekRevenue,
-                      Mês: stats.monthRevenue,
+                      Dia: stats.dayPriced ? stats.todayRevenue : null,
+                      Semana: stats.weekPriced ? stats.weekRevenue : null,
+                      Mês:
+                        stats.completed > stats.missing
+                          ? stats.monthRevenue
+                          : null,
                       'Média por consulta com valor': stats.average,
                     }).map(([k, v]) => (
                       <div key={k}>
@@ -212,14 +313,22 @@ export default function AdminDashboardPage() {
                     ))}
                   </dl>
                   <p>
-                    {stats.missing} consultas concluídas sem valor registado.
+                    {stats.missing === 1
+                      ? '1 consulta concluída sem valor registado.'
+                      : stats.missing +
+                        ' consultas concluídas sem valor registado.'}
                   </p>
-                  {stats.trend[4].priced > 0 && stats.trend[5].priced > 0 && (
+                  {stats.trend[4].priced > 0 && stats.trend[5].priced > 0 ? (
                     <p>
-                      Diferença face ao mês anterior ·{' '}
+                      Variação da faturação registada face ao mês anterior ·{' '}
                       {formatCurrency(
                         stats.monthRevenue - stats.trend[4].value,
                       )}
+                    </p>
+                  ) : (
+                    <p>
+                      Comparação indisponível até haver valores registados nos
+                      dois meses.
                     </p>
                   )}
                   {[stats.trend, stats.groups].map((list, i) => (
@@ -227,46 +336,54 @@ export default function AdminDashboardPage() {
                       <h2>
                         {i ? 'Serviços e combinações' : 'Evolução mensal'}
                       </h2>
-                      {!!list.length && (
+                      {list.some((g) => g.count) && (
                         <p>
                           Barra superior · consultas &nbsp; / &nbsp; inferior ·
                           valor cobrado
                         </p>
                       )}
-                      {!list.length && <p>Sem consultas concluídas.</p>}
-                      {list.map((g) => (
-                        <div key={g.name} className="bar">
-                          <span>
-                            {i
-                              ? g.name
-                              : civilLabel(g.name + '-01', {
-                                  month: 'long',
-                                  year: 'numeric',
-                                })}
-                          </span>
-                          <span>
-                            {g.count} {g.count === 1 ? 'consulta' : 'consultas'}{' '}
-                            · {g.priced ? formatCurrency(g.value) : 'sem valor'}
-                          </span>
-                          <i
-                            style={{
-                              width:
-                                (100 * g.count) /
-                                  Math.max(1, ...list.map((t) => t.count)) +
-                                '%',
-                            }}
-                          />
-                          <i
-                            className="moneyBar"
-                            style={{
-                              width:
-                                (100 * g.value) /
-                                  Math.max(1, ...list.map((t) => t.value)) +
-                                '%',
-                            }}
-                          />
-                        </div>
-                      ))}
+                      {!list.some((g) => g.count) && (
+                        <p>Sem consultas concluídas.</p>
+                      )}
+                      {list.some((g) => g.count) &&
+                        list.map((g) => (
+                          <div key={g.name} className="bar">
+                            <span>
+                              {i
+                                ? g.name
+                                : civilLabel(g.name + '-01', {
+                                    month: 'long',
+                                    year: 'numeric',
+                                  })}
+                            </span>
+                            <span>
+                              {g.count}{' '}
+                              {g.count === 1 ? 'consulta' : 'consultas'} ·{' '}
+                              {g.priced
+                                ? formatCurrency(g.value)
+                                : g.count
+                                  ? 'sem valor'
+                                  : '—'}
+                            </span>
+                            <i
+                              style={{
+                                width:
+                                  (100 * g.count) /
+                                    Math.max(1, ...list.map((t) => t.count)) +
+                                  '%',
+                              }}
+                            />
+                            <i
+                              className="moneyBar"
+                              style={{
+                                width:
+                                  (100 * g.value) /
+                                    Math.max(1, ...list.map((t) => t.value)) +
+                                  '%',
+                              }}
+                            />
+                          </div>
+                        ))}
                     </div>
                   ))}
                   <h2>Próximas marcações confirmadas</h2>
@@ -281,72 +398,7 @@ export default function AdminDashboardPage() {
                 </>
               )}
             </section>
-            <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
-              <div className="mb-5">
-                <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
-                  Notificações
-                </p>
-                <h2 className="text-2xl font-semibold">Avisos</h2>
-                <Link className="text-sm underline" href="/admin/solicitacoes">
-                  Ver pedidos
-                </Link>
-              </div>
-
-              {notifications.length === 0 ? (
-                <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                  Nenhuma notificação no momento.
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {notifications.map((notification, index) => (
-                    <div
-                      key={`${notification.type}-${index}`}
-                      className="rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-4"
-                    >
-                      <p className="font-semibold text-[#7A624D]">
-                        {notification.title}
-                      </p>
-                      <p className="mt-1 text-sm leading-6 text-[#8B735C]">
-                        {notification.description}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </section>
-
-          <aside className="h-fit rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
-            <div className="mb-5">
-              <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
-                Hoje
-              </p>
-              <h2 className="text-2xl font-semibold">Atendimentos do dia</h2>
-            </div>
-
-            {todayAppointments.length === 0 ? (
-              <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                Nenhum atendimento marcado para hoje.
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {todayAppointments.map((item) => (
-                  <div
-                    key={item.appointment?.id}
-                    className="flex items-center justify-between rounded-2xl border border-[#EFE4D8] bg-[#FCFAF8] px-4 py-3"
-                  >
-                    <p className="truncate pr-3 font-medium text-[#7A624D]">
-                      {item.appointment?.customer?.name ?? 'Cliente'}
-                    </p>
-
-                    <span className="shrink-0 rounded-full bg-[#F1E7DD] px-3 py-1 text-xs font-medium text-[#7A624D]">
-                      {item.time}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </aside>
         </div>
       )}
     </main>

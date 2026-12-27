@@ -63,6 +63,7 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
   const [offline, setOffline] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
   const history = useRef<HTMLDivElement>(null);
+  const guestLogin = useRef<HTMLAnchorElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
   const revision = useRef(0);
   const last = messages.at(-1)?.id;
@@ -106,7 +107,7 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
   }, [open, signed]);
   useEffect(() => {
     if (!open) return;
-    input.current?.focus({ preventScroll: true });
+    (input.current ?? guestLogin.current)?.focus({ preventScroll: true });
     const v = window.visualViewport;
     if (!v) return;
     const fit = () => {
@@ -139,14 +140,7 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
     e.preventDefault();
     const text = draft.trim();
     if (!text || sending) return;
-    if (!signed) {
-      window.open(
-        'https://wa.me/351922296253?text=' + encodeURIComponent(text),
-        '_blank',
-        'noopener,noreferrer',
-      );
-      return;
-    }
+    if (!signed) return;
     setSending(true);
     setError('');
     try {
@@ -201,9 +195,11 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
           <div className="history" ref={history} role="log" aria-live="polite">
             {!signed ? (
               <p>
-                Escreva a sua dúvida e continue no WhatsApp. Para conversar aqui
-                e guardar o histórico,{' '}
-                <Link href={login}>entre na sua conta</Link>.
+                Para falar com a Roseli e consultar o histórico,{' '}
+                <Link ref={guestLogin} href={login}>
+                  entre na sua conta
+                </Link>
+                .
               </p>
             ) : messages.length ? (
               messages.map((m) => (
@@ -236,42 +232,38 @@ function Chat({ signed, path }: { signed: boolean; path: string }) {
             </p>
           )}
           {error && <p role="alert">{error}</p>}
-          <form onSubmit={submit}>
-            <textarea
-              ref={input}
-              aria-label="Mensagem para Roseli"
-              placeholder="Escreva uma mensagem…"
-              rows={2}
-              maxLength={2000}
-              readOnly={sending}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (
-                  signed &&
-                  e.key === 'Enter' &&
-                  !e.shiftKey &&
-                  !e.nativeEvent.isComposing
-                ) {
-                  e.preventDefault();
-                  e.currentTarget.form?.requestSubmit();
-                }
-              }}
-            />
-            <button
-              type="submit"
-              disabled={!draft.trim() || sending}
-              aria-label={signed ? 'Enviar mensagem' : 'Continuar no WhatsApp'}
-            >
-              {signed ? (
+          {signed && (
+            <form onSubmit={submit}>
+              <textarea
+                ref={input}
+                aria-label="Mensagem para Roseli"
+                placeholder="Escreva uma mensagem…"
+                rows={2}
+                maxLength={2000}
+                readOnly={sending}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (
+                    signed &&
+                    e.key === 'Enter' &&
+                    !e.shiftKey &&
+                    !e.nativeEvent.isComposing
+                  ) {
+                    e.preventDefault();
+                    e.currentTarget.form?.requestSubmit();
+                  }
+                }}
+              />
+              <button
+                type="submit"
+                disabled={!draft.trim() || sending}
+                aria-label="Enviar mensagem"
+              >
                 <Send size={19} />
-              ) : (
-                <>
-                  WhatsApp <ArrowUpRight size={16} />
-                </>
-              )}
-            </button>
-          </form>
+              </button>
+            </form>
+          )}
           {signed && (
             <Link className="fullChat" href={messagesPath}>
               Ver todas as mensagens

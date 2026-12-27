@@ -86,6 +86,8 @@ export function report(rows: Row[], date: string, now = new Date()) {
     repeat,
     missing: completed.length - priced.length,
     average: priced.length ? sum(priced) / priced.length : null,
+    dayPriced: current.filter((v) => v.key === date && billed(v)).length,
+    weekPriced: week.filter(billed).length,
     todayRevenue: sum(current.filter((v) => v.key === date)),
     weekRevenue: sum(week),
     monthRevenue: sum(completed),
