@@ -392,6 +392,7 @@ export default function AgendamentoPage() {
   if (successModalOpen)
     return (
       <main className="wrap bookingDone">
+        <ChatWidget booking />
         <Check size={48} />
         <h1>Pedido enviado</h1>
         <p>
