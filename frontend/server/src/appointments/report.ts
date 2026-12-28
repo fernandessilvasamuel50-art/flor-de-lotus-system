@@ -4,6 +4,7 @@ type Row = {
   endTime?: string;
   status: string;
   customerId: string;
+  customer?: { name: string } | null;
   appointmentDate: Date;
   startTime: string;
   originalId: string | null;
@@ -91,6 +92,7 @@ export function report(rows: Row[], date: string, now = new Date()) {
     day: v.key,
     time: v.startTime,
     service: combination(v),
+    customerName: v.customer?.name,
     isReturn: !!v.originalId,
   });
   // Compare equal numbers of civil days, including in February and partial months.

@@ -7,7 +7,7 @@ const masks = {
     'M0 0H272V310L243 343Q251 378 232 375L224 371L230 383L228 389L249 426L244 428L225 405Q222 424 204 429Q191 459 165 441L122 482H0Z',
   ],
   manicure: [
-    'M500 0H640V140L497 165Q490 179 473 181L465 170L482 156L504 139L500 134Z',
+    'M458 0H640V150L512 150L500 163Q497 159 491 170Q487 177 482 177Q473 174 472 165Q484 156 493 148L498 140L491 136Z',
   ],
   spa: [
     'M153 250Q165 234 180 222Q205 223 234 244L253 252Q243 273 227 276Q200 267 188 272Q151 280 153 250Z',
@@ -110,6 +110,39 @@ for (const [name, paths] of Object.entries(masks)) {
           );
         }
       }
+    // Restore the hidden nail from the adjacent polished fingertip in this painting.
+    // Align its distal edge and preserve transparency above the hand.
+    if (name === 'manicure') {
+      for (let k = 0; k < mask.length; k++) {
+        const x = k % size,
+          y = Math.floor(k / size);
+        if (mask[k] <= 127 && !(x >= 450 && x <= 500 && y >= 151 && y <= 185))
+          continue;
+        const target = k * 4;
+        if (x > 501 || y < 151 || (x >= 497 && y < 161)) {
+          base.fill(0, target, target + 4);
+          continue;
+        }
+        const sample = ((y - 18) * size + x - 69) * 4;
+        const blend =
+          mask[k] > 127
+            ? 1
+            : Math.max(
+                0,
+                Math.min(
+                  1,
+                  (x - 450) / 7,
+                  (500 - x) / 4,
+                  (185 - y) / 5,
+                  (y - 151) / 4,
+                ),
+              );
+        for (let c = 0; c < 4; c++)
+          base[target + c] = Math.round(
+            src[sample + c] * blend + base[target + c] * (1 - blend),
+          );
+      }
+    }
     await sharp(part, { raw })
       .webp({ lossless: true })
       .toFile(`${dir}/${name}-${i}.webp`);

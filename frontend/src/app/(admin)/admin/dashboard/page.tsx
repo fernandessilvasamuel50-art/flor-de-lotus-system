@@ -29,6 +29,9 @@ function Daily({ stats: s }: { stats: Stats }) {
           <Link href={href(n)}>
             <time>{n.time}</time>
             <span>
+              {n.customerName && (
+                <strong className="block">{n.customerName}</strong>
+              )}
               {n.day === op.day
                 ? 'Hoje'
                 : civilLabel(n.day, {
@@ -89,7 +92,8 @@ function Daily({ stats: s }: { stats: Stats }) {
           </summary>
           {op.remaining.map((v) => (
             <Link key={v.id} href={href(v)}>
-              {v.time} · {v.isReturn ? 'Retorno · ' : ''}
+              {v.time} · {v.customerName && v.customerName + ' · '}
+              {v.isReturn ? 'Retorno · ' : ''}
               {v.service}
             </Link>
           ))}
@@ -213,7 +217,13 @@ function Performance({ s }: { s: Stats }) {
             : 'Faltam valores para comparar a faturação.'}
         </p>
       )}
-      <h2>Evolução em seis meses</h2>
+    </>
+  );
+}
+function Analysis({ s }: { s: Stats }) {
+  return (
+    <>
+      <h2>Consultas concluídas e faturação registada (€) em seis meses</h2>
       {s.trend.some((g) => g.count) ? (
         <div className="trend">
           {s.trend.map((g) => (
@@ -245,12 +255,7 @@ function Performance({ s }: { s: Stats }) {
       ) : (
         <p>Sem consultas concluídas nestes meses.</p>
       )}
-    </>
-  );
-}
-function Analysis({ s }: { s: Stats }) {
-  return (
-    <>
+
       <h2>Atividade do mês</h2>
       <dl>
         {Object.entries(activity(s)).map(([k, v]) => (

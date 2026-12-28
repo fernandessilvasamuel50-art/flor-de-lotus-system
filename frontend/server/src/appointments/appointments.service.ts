@@ -577,6 +577,7 @@ export class AppointmentsService {
         startTime: true,
         originalId: true,
         finalPrice: true,
+        customer: { select: { name: true } },
         services: { select: { service: { select: { name: true } } } },
       },
     });

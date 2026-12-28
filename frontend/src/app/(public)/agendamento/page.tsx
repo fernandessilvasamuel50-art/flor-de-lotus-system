@@ -1,7 +1,5 @@
 'use client';
 
-import { ChatWidget } from '@/components/chat-widget';
-import { Sprout } from '@/components/sprout';
 import { API_URL } from '@/services/api';
 import {
   ArrowRight,
@@ -11,7 +9,12 @@ import {
   Clock3,
   X,
 } from 'lucide-react';
-import { Treatment, sorted, price } from '@/components/treatments';
+import {
+  Treatment,
+  sorted,
+  price,
+  selectionPrice,
+} from '@/components/treatments';
 import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { getServices } from '@/services/services';
@@ -194,6 +197,7 @@ export default function AgendamentoPage() {
     );
   }, [selectedServices]);
 
+  const totalLabel = selectionPrice(selectedServices);
   const finalCustomerName = customerName.trim();
   const finalCustomerPhone = customerPhone.trim();
   const finalCustomerEmail = customerEmail.trim();
@@ -392,7 +396,6 @@ export default function AgendamentoPage() {
   if (successModalOpen)
     return (
       <main className="wrap bookingDone">
-        <ChatWidget booking />
         <Check size={48} />
         <h1>Pedido enviado</h1>
         <p>
@@ -407,8 +410,6 @@ export default function AgendamentoPage() {
   return (
     <main className="wrap book">
       <div className="steps">
-        <ChatWidget booking />
-        <Sprout />
         {labels.map((title, i) => (
           <button
             type="button"
@@ -443,22 +444,12 @@ export default function AgendamentoPage() {
               ) : services.length ? (
                 <div>
                   {services.map((s) => (
-                    <div key={s.id}>
-                      <Treatment
-                        service={s}
-                        selected={selectedServiceIds.includes(s.id)}
-                        toggle={() => toggleService(s.id)}
-                      />
-                      {selectedServiceIds.includes(s.id) && (
-                        <a
-                          className="jumpRecap"
-                          href="#booking-summary"
-                          onClick={() => expand(true)}
-                        >
-                          Ver resumo e horários
-                        </a>
-                      )}
-                    </div>
+                    <Treatment
+                      key={s.id}
+                      service={s}
+                      selected={selectedServiceIds.includes(s.id)}
+                      toggle={() => toggleService(s.id)}
+                    />
                   ))}
                 </div>
               ) : (
@@ -723,6 +714,12 @@ export default function AgendamentoPage() {
                     )}
                   </div>
                 ))}
+                {selectedServices.length > 1 && (
+                  <div className="bookingTotal">
+                    <span>Total</span>
+                    <strong>{totalLabel}</strong>
+                  </div>
+                )}
                 <p className="flex gap-2 items-center mt-5">
                   <Clock3 size={17} />
                   {totalDuration} minutos

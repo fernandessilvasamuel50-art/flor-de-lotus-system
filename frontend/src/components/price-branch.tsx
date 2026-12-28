@@ -36,9 +36,12 @@ export function PriceBranch() {
   }, []);
   return (
     <section ref={host} className="tariffs wrap" aria-labelledby="tariff-title">
-      <h2 id="tariff-title">
-        Serviços <em>e preços</em>
-      </h2>
+      <div className="tariffHeading">
+        <h2 id="tariff-title">
+          Serviços <em>e preços</em>
+        </h2>
+        <OliveSpray />
+      </div>
       {!services?.length ? (
         <p role="status">
           {failed ? (
@@ -53,7 +56,6 @@ export function PriceBranch() {
         </p>
       ) : (
         <>
-          <OliveSpray />
           <div className="serviceRates">
             {services.map((s) => (
               <Link

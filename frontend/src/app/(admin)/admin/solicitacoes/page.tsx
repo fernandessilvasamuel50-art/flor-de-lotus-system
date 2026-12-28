@@ -98,6 +98,8 @@ export default function SolicitacoesPage() {
   const [rescheduleId, setRescheduleId] = useState<string | null>(null);
   const [newDate, setNewDate] = useState('');
   const [newTime, setNewTime] = useState('');
+  const [clientQuery, setClientQuery] = useState('');
+  const [dayFilter, setDayFilter] = useState('');
   const [activeFilter, setActiveFilter] = useState<StatusFilter>('PENDING');
 
   // Estados para análise
@@ -185,8 +187,19 @@ export default function SolicitacoesPage() {
   }, []);
 
   const filteredAppointments = useMemo(() => {
-    return appointments.filter((item) => item.status === activeFilter);
-  }, [appointments, activeFilter]);
+    const normalize = (value: string) =>
+      value
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLocaleLowerCase('pt-PT');
+    const query = normalize(clientQuery.trim());
+    return appointments.filter(
+      (item) =>
+        item.status === activeFilter &&
+        (!dayFilter || item.appointmentDate.slice(0, 10) === dayFilter) &&
+        normalize(item.customer?.name ?? '').includes(query),
+    );
+  }, [appointments, activeFilter, clientQuery, dayFilter]);
 
   // ✅ FUNÇÃO: verifica se precisa de valor final
   async function handleConfirm(id: string) {
@@ -435,6 +448,27 @@ export default function SolicitacoesPage() {
         </p>
       </div>
 
+      <div className="mb-4 grid gap-3 sm:grid-cols-2">
+        <label>
+          Cliente
+          <input
+            type="search"
+            value={clientQuery}
+            onChange={(e) => setClientQuery(e.target.value)}
+            placeholder="Pesquisar por nome"
+            className="block w-full rounded-lg border bg-white p-3"
+          />
+        </label>
+        <label>
+          Data da marcação
+          <input
+            type="date"
+            value={dayFilter}
+            onChange={(e) => setDayFilter(e.target.value)}
+            className="block w-full min-w-0 rounded-lg border bg-white p-3"
+          />
+        </label>
+      </div>
       <div className="requestFilters mb-6 flex flex-wrap gap-3">
         {[
           ['PENDING', 'Pendentes'],

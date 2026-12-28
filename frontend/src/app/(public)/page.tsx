@@ -1,5 +1,4 @@
 import { LayeredArt } from '@/components/layered-art';
-import { Botanical } from '@/components/botanical';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowRight } from 'lucide-react';
@@ -9,7 +8,6 @@ import { PriceBranch } from '@/components/price-branch';
 export default function HomePage() {
   return (
     <main className="home">
-      <Botanical />
       <section className="hero">
         <div className="wrap intro">
           <div className="hello">

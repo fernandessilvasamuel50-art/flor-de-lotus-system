@@ -6,11 +6,11 @@ import { Check, Leaf } from 'lucide-react';
 const items = [
   {
     name: 'podologia',
-    text: 'Avaliação e cuidado de calosidades, unhas encravadas e outras alterações dos pés.',
+    text: 'Avaliação das unhas, da pele e das calosidades.',
   },
   {
     name: 'reflexologia',
-    text: 'Massagem com pressão em pontos específicos da planta do pé.',
+    text: 'Pressão manual em pontos da planta do pé.',
   },
   {
     name: 'spa',
@@ -38,6 +38,28 @@ export function price(s: Service) {
       ? Number(s.price).toLocaleString('pt-PT') + ' €'
       : 'Sob avaliação')
   );
+}
+export function selectionPrice(services: Service[]) {
+  let cents = 0;
+  let hasFixedPrice = false;
+  const variable: string[] = [];
+  for (const service of services) {
+    const label = price(service);
+    const exact = label.match(/^(\d+(?:[.,]\d{1,2})?)\s*€$/);
+    if (exact) {
+      cents += Math.round(Number(exact[1].replace(',', '.')) * 100);
+      hasFixedPrice = true;
+    } else {
+      variable.push(
+        service.name.trim() + ' ' + label.toLocaleLowerCase('pt-PT'),
+      );
+    }
+  }
+  const fixed = new Intl.NumberFormat('pt-PT', {
+    style: 'currency',
+    currency: 'EUR',
+  }).format(cents / 100);
+  return [...(hasFixedPrice ? [fixed] : []), ...variable].join(' + ');
 }
 export function Treatment({
   service: s,

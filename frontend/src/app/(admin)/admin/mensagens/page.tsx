@@ -313,10 +313,6 @@ export default function AdminMensagensPage() {
                             {unread ? '● ' : ''}
                             {item.customer.name}
                           </p>
-                          <p className="truncate text-xs text-[#8B735C]">
-                            {item.customer.email || 'Sem e-mail'} ·{' '}
-                            {item.customer.phone}
-                          </p>
                         </div>
 
                         <span className="shrink-0 text-xs text-[#A98C72]">
@@ -365,7 +361,7 @@ export default function AdminMensagensPage() {
                 <h2 className="text-2xl font-semibold">
                   {conversation.customer.name}
                 </h2>
-                <p className="mt-1 text-sm text-[#8B735C]">
+                <p className="mt-1 break-words text-sm text-[#765f4e]">
                   {conversation.customer.email || 'Sem e-mail'} ·{' '}
                   {conversation.customer.phone}
                 </p>
@@ -374,7 +370,7 @@ export default function AdminMensagensPage() {
               <div className="min-h-0 flex-1 overflow-y-auto bg-[#FCFAF8] px-4 py-6 sm:px-6">
                 {loadingConversation ? (
                   <div className="rounded-2xl border border-dashed border-[#DCCDBE] bg-white px-5 py-4 text-sm text-[#8B735C]">
-                    Abrindo conversa...
+                    A abrir a conversa…
                   </div>
                 ) : conversation.messages.length === 0 ? (
                   <div className="mx-auto mt-12 max-w-md rounded-[28px] border border-[#E8DDD1] bg-white px-6 py-8 text-center shadow-sm">
@@ -400,7 +396,7 @@ export default function AdminMensagensPage() {
                           <div
                             className={`max-w-[88%] rounded-[24px] px-5 py-4 shadow-sm sm:max-w-[72%] ${
                               isAdmin
-                                ? 'bg-[#BFA58A] text-white'
+                                ? 'bg-[#733c48] text-white'
                                 : 'border border-[#E8DDD1] bg-white text-[#7A624D]'
                             }`}
                           >

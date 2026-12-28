@@ -1,7 +1,6 @@
 'use client';
 import { ClinicFilm } from '@/components/clinic-film';
 
-import { Sprout } from '@/components/sprout';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
@@ -44,9 +43,7 @@ export default function Sobre() {
         <ClinicFilm />
       </section>
       <section className="gallery">
-        <h2>
-          Formação e resultados <Sprout />
-        </h2>
+        <h2>Formação e resultados</h2>
         {albums.map(([name, slug, n]) => (
           <details key={slug}>
             <summary>{name}</summary>

@@ -29,7 +29,10 @@ type DashboardStats = {
   monthRevenue: number;
   todayRevenue: number;
   weekRevenue: number;
-  totalCustomers?: number;
+  dayPriced: number;
+  weekPriced: number;
+  completed: number;
+  missing: number;
 };
 
 const emptyForm = {
@@ -64,6 +67,7 @@ export default function NegocioPage() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [formOpen, setFormOpen] = useState(false);
   const [form, setForm] = useState(emptyForm);
 
   const [toastOpen, setToastOpen] = useState(false);
@@ -133,12 +137,17 @@ export default function NegocioPage() {
   }, [loadData]);
 
   function resetForm() {
+    setFormOpen(false);
     setEditingId(null);
     setForm(emptyForm);
   }
 
   function handleEdit(service: Service) {
+    setFormOpen(true);
     setEditingId(service.id);
+    requestAnimationFrame(() =>
+      document.getElementById('service-name')?.focus(),
+    );
     setForm({
       name: service.name,
       description: service.description ?? '',
@@ -212,7 +221,8 @@ export default function NegocioPage() {
         </p>
         <h1 className="text-4xl font-semibold">Gestão do negócio</h1>
         <p className="mt-3 max-w-2xl text-base leading-7 text-[#8B735C]">
-          Acompanhe o financeiro e gerencie os serviços oferecidos pelo espaço.
+          Consulte a faturação registada e faça a gestão dos serviços do
+          gabinete.
         </p>
       </div>
 
@@ -234,7 +244,9 @@ export default function NegocioPage() {
                 Hoje
               </p>
               <h2 className="mt-3 text-3xl font-semibold">
-                {formatCurrency(stats?.todayRevenue ?? 0)}
+                {stats && stats.dayPriced
+                  ? formatCurrency(stats.todayRevenue)
+                  : 'Sem registo'}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
                 faturação registada hoje
@@ -246,7 +258,9 @@ export default function NegocioPage() {
                 Semana
               </p>
               <h2 className="mt-3 text-3xl font-semibold">
-                {formatCurrency(stats?.weekRevenue ?? 0)}
+                {stats && stats.weekPriced
+                  ? formatCurrency(stats.weekRevenue)
+                  : 'Sem registo'}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
                 faturação registada na semana
@@ -258,7 +272,9 @@ export default function NegocioPage() {
                 Mês
               </p>
               <h2 className="mt-3 text-3xl font-semibold">
-                {formatCurrency(stats?.monthRevenue ?? 0)}
+                {stats && stats.completed > stats.missing
+                  ? formatCurrency(stats.monthRevenue)
+                  : 'Sem registo'}
               </h2>
               <p className="mt-2 text-sm text-[#8B735C]">
                 faturação registada no mês
@@ -266,167 +282,168 @@ export default function NegocioPage() {
             </div>
           </section>
 
-          <section className="grid gap-8 xl:grid-cols-[0.95fr_1.25fr]">
-            <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
-              <div className="mb-6">
-                <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
-                  Serviços
-                </p>
-                <h2 className="text-2xl font-semibold">
-                  {editingId ? 'Editar serviço' : 'Novo serviço'}
-                </h2>
-              </div>
-
-              <form onSubmit={handleSubmit} className="space-y-4">
-                <label>
-                  Nome do serviço
-                  <input
-                    type="text"
-                    placeholder="Nome do serviço"
-                    value={form.name}
-                    onChange={(e) =>
-                      setForm((current) => ({
-                        ...current,
-                        name: e.target.value,
-                      }))
-                    }
-                    className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                  />
-                </label>
-
-                <label>
-                  Descrição
-                  <textarea
-                    placeholder="Descrição"
-                    value={form.description}
-                    onChange={(e) =>
-                      setForm((current) => ({
-                        ...current,
-                        description: e.target.value,
-                      }))
-                    }
-                    className="min-h-[120px] w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                  />
-                </label>
-
-                <div className="grid gap-4 md:grid-cols-2">
+          <section className="grid gap-5">
+            <div className="rounded-2xl border border-[#E8DDD1] bg-white p-4">
+              <button
+                className="min-h-11 font-semibold"
+                aria-expanded={formOpen}
+                onClick={() => (formOpen ? resetForm() : setFormOpen(true))}
+              >
+                {formOpen ? 'Fechar formulário' : 'Adicionar serviço'}
+              </button>
+              {formOpen && (
+                <form onSubmit={handleSubmit} className="space-y-4">
                   <label>
-                    Preço (€)
-                    <input
-                      type="number"
-                      step="0.01"
-                      placeholder="Preço numérico"
-                      value={form.price}
-                      onChange={(e) =>
-                        setForm((current) => ({
-                          ...current,
-                          price: e.target.value,
-                        }))
-                      }
-                      className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
-                    />
-                  </label>
-
-                  <label>
-                    Texto do preço (ex: Por avaliação)
+                    Nome do serviço
                     <input
                       type="text"
-                      placeholder="Texto do preço (ex: Por avaliação)"
-                      value={form.priceText}
+                      id="service-name"
+                      placeholder="Nome do serviço"
+                      value={form.name}
                       onChange={(e) =>
                         setForm((current) => ({
                           ...current,
-                          priceText: e.target.value,
+                          name: e.target.value,
                         }))
                       }
                       className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
                     />
                   </label>
-                </div>
 
-                <div className="grid gap-4 md:grid-cols-2">
                   <label>
-                    Duração em minutos
-                    <input
-                      type="number"
-                      placeholder="Duração em minutos"
-                      value={form.durationMinutes}
+                    Descrição
+                    <textarea
+                      placeholder="Descrição"
+                      value={form.description}
                       onChange={(e) =>
                         setForm((current) => ({
                           ...current,
-                          durationMinutes: e.target.value,
+                          description: e.target.value,
                         }))
                       }
-                      className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      className="min-h-[120px] w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
                     />
                   </label>
 
-                  <label className="flex items-center gap-3 rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3">
-                    <input
-                      type="checkbox"
-                      checked={form.active}
-                      onChange={(e) =>
-                        setForm((current) => ({
-                          ...current,
-                          active: e.target.checked,
-                        }))
-                      }
-                    />
-                    <span className="text-sm">Serviço ativo</span>
-                  </label>
-                </div>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label>
+                      Preço (€)
+                      <input
+                        type="number"
+                        step="0.01"
+                        placeholder="Preço numérico"
+                        value={form.price}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            price: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      />
+                    </label>
 
-                {/* ✅ NOVO: requiresImage checkbox */}
-                <div className="rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3">
-                  <label className="flex items-center gap-3">
-                    <input
-                      type="checkbox"
-                      checked={form.requiresImage}
-                      onChange={(e) =>
-                        setForm((current) => ({
-                          ...current,
-                          requiresImage: e.target.checked,
-                        }))
-                      }
-                    />
-                    <span className="text-sm">
-                      Este serviço exige envio de imagem (ex: podologia)
-                    </span>
-                  </label>
-                </div>
+                    <label>
+                      Texto do preço (ex: Por avaliação)
+                      <input
+                        type="text"
+                        placeholder="Texto do preço (ex: Por avaliação)"
+                        value={form.priceText}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            priceText: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      />
+                    </label>
+                  </div>
 
-                <div className="flex flex-wrap gap-3 pt-2">
-                  <button
-                    type="submit"
-                    className="rounded-full bg-[#A98C72] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
-                  >
-                    {editingId ? 'Guardar alterações' : 'Adicionar serviço'}
-                  </button>
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <label>
+                      Duração em minutos
+                      <input
+                        type="number"
+                        placeholder="Duração em minutos"
+                        value={form.durationMinutes}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            durationMinutes: e.target.value,
+                          }))
+                        }
+                        className="w-full rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3"
+                      />
+                    </label>
 
-                  {editingId ? (
+                    <label className="flex items-center gap-3 rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3">
+                      <input
+                        type="checkbox"
+                        checked={form.active}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            active: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span className="text-sm">Serviço ativo</span>
+                    </label>
+                  </div>
+
+                  {/* ✅ NOVO: requiresImage checkbox */}
+                  <div className="rounded-2xl border border-[#DCCDBE] bg-white px-4 py-3">
+                    <label className="flex items-center gap-3">
+                      <input
+                        type="checkbox"
+                        checked={form.requiresImage}
+                        onChange={(e) =>
+                          setForm((current) => ({
+                            ...current,
+                            requiresImage: e.target.checked,
+                          }))
+                        }
+                      />
+                      <span className="text-sm">
+                        Este serviço exige envio de imagem (ex: podologia)
+                      </span>
+                    </label>
+                  </div>
+
+                  <div className="flex flex-wrap gap-3 pt-2">
                     <button
-                      type="button"
-                      onClick={resetForm}
-                      className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
+                      type="submit"
+                      className="rounded-full bg-[#A98C72] px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:opacity-90"
                     >
-                      Cancelar edição
+                      {editingId ? 'Guardar alterações' : 'Adicionar serviço'}
                     </button>
-                  ) : null}
-                </div>
-              </form>
+
+                    {editingId ? (
+                      <button
+                        type="button"
+                        onClick={resetForm}
+                        className="rounded-full bg-[#F8F5F1] px-5 py-2.5 text-sm font-medium text-[#7A624D] ring-1 ring-[#DCCDBE] transition hover:bg-[#F1E7DD]"
+                      >
+                        Cancelar edição
+                      </button>
+                    ) : null}
+                  </div>
+                </form>
+              )}
             </div>
 
             <div className="rounded-[28px] border border-[#E8DDD1] bg-white p-6 shadow-sm">
               <div className="mb-6">
                 <p className="mb-2 text-sm uppercase tracking-[0.25em] text-[#A98C72]">
-                  Serviços cadastrados
+                  Serviços registados
                 </p>
                 <h2 className="text-2xl font-semibold">Lista de serviços</h2>
               </div>
 
               {services.length === 0 ? (
                 <div className="rounded-2xl bg-[#FBF8F4] px-4 py-4 text-sm text-[#8B735C]">
-                  Nenhum serviço cadastrado.
+                  Ainda não há serviços registados.
                 </div>
               ) : (
                 <div className="grid gap-4">
