@@ -36,20 +36,25 @@ export function LayeredArt({ kind }: { kind: string }) {
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries[0].isIntersecting && touch.matches) {
+        if (entries[0].intersectionRatio >= 0.6 && touch.matches) {
           observer.disconnect();
           void play();
         }
       },
-      { threshold: 0.65 },
+      { threshold: 0.6 },
     );
     observer.observe(root);
-    root.addEventListener('mouseenter', play);
+    root.addEventListener('pointerenter', hover);
+    function hover(e: PointerEvent) {
+      if (e.pointerType === 'mouse') void play();
+    }
+    root.addEventListener('click', play);
     reduced.addEventListener('change', reset);
     return () => {
       active = false;
       observer.disconnect();
-      root.removeEventListener('mouseenter', play);
+      root.removeEventListener('pointerenter', hover);
+      root.removeEventListener('click', play);
       reduced.removeEventListener('change', reset);
     };
   }, []);
@@ -63,6 +68,7 @@ export function LayeredArt({ kind }: { kind: string }) {
           host.current?.classList.remove('moving');
       }}
     >
+      {kind === 'spa' && <span className="ripples" />}
       <Illustration kind={kind} full />
       {['base', '0', ...(kind === 'spa' ? ['1', '2'] : [])].map((id) => (
         // Raw lossless alpha masks must share the same pixel grid.

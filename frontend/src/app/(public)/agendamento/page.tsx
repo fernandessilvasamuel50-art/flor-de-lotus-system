@@ -95,7 +95,7 @@ export default function AgendamentoPage() {
           data.filter((s) => ids.includes(s.id)).map((s) => s.id),
         );
       } catch {
-        setErrorMessage('Não foi possível carregar os serviços.');
+        if (active) setErrorMessage('Não foi possível carregar os serviços.');
       } finally {
         if (active) setLoadingServices(false);
       }
@@ -263,12 +263,12 @@ export default function AgendamentoPage() {
     }
 
     if (!finalCustomerName) {
-      setErrorMessage('Informe o nome do cliente.');
+      setErrorMessage('Indique o nome do cliente.');
       return;
     }
 
     if (!/^\+?\d{7,15}$/.test(finalCustomerPhone.replace(/[\s().-]/g, ''))) {
-      setErrorMessage('Confira o telefone. Indique entre 7 e 15 algarismos.');
+      setErrorMessage('Verifique o telefone. Indique entre 7 e 15 algarismos.');
       return;
     }
 
@@ -443,17 +443,29 @@ export default function AgendamentoPage() {
               ) : services.length ? (
                 <div>
                   {services.map((s) => (
-                    <Treatment
-                      key={s.id}
-                      service={s}
-                      selected={selectedServiceIds.includes(s.id)}
-                      toggle={() => toggleService(s.id)}
-                    />
+                    <div key={s.id}>
+                      <Treatment
+                        service={s}
+                        selected={selectedServiceIds.includes(s.id)}
+                        toggle={() => toggleService(s.id)}
+                      />
+                      {selectedServiceIds.includes(s.id) && (
+                        <a
+                          className="jumpRecap"
+                          href="#booking-summary"
+                          onClick={() => expand(true)}
+                        >
+                          Ver resumo e horários
+                        </a>
+                      )}
+                    </div>
                   ))}
                 </div>
               ) : (
                 <div>
-                  Não foi possível apresentar serviços.{' '}
+                  <p role={errorMessage ? 'alert' : 'status'} className="mb-3">
+                    {errorMessage || 'De momento, não há serviços disponíveis.'}
+                  </p>
                   <button
                     className="underline"
                     onClick={() => {
@@ -465,9 +477,18 @@ export default function AgendamentoPage() {
                     Tentar novamente
                   </button>{' '}
                   ou{' '}
-                  <a href="https://wa.me/351922296253" className="underline">
-                    falar com a Roseli
-                  </a>
+                  <Link
+                    href={
+                      loggedCustomer
+                        ? '/cliente/painel/mensagens'
+                        : '/cliente/login?redirect=%2Fcliente%2Fpainel%2Fmensagens'
+                    }
+                    className="underline"
+                  >
+                    {loggedCustomer
+                      ? 'falar com a Roseli'
+                      : 'entrar para falar com a Roseli'}
+                  </Link>
                   .
                 </div>
               )}
@@ -475,7 +496,10 @@ export default function AgendamentoPage() {
           )}
           {step === 1 && (
             <>
-              <p>De segunda a sexta, hora de Portugal continental.</p>
+              <p>
+                Hora de Portugal continental. Os horários riscados estão
+                indisponíveis.
+              </p>
               <div className="days">
                 {Array.from({ length: 10 }, (_, i) => {
                   const date = new Date(today + 'T12:00:00Z');
@@ -526,6 +550,11 @@ export default function AgendamentoPage() {
                         <button
                           key={t}
                           disabled={!availableSlots.includes(t)}
+                          aria-label={
+                            availableSlots.includes(t)
+                              ? t
+                              : t + ' · indisponível'
+                          }
                           aria-pressed={selectedTime === t}
                           onClick={() => {
                             setSelectedTime(t);
@@ -563,7 +592,7 @@ export default function AgendamentoPage() {
                   Agendar para outra pessoa
                 </label>
               ) : (
-                <p>Vamos usar estes dados para confirmar o seu pedido.</p>
+                <p>Verifique o telefone e o e-mail antes de enviar.</p>
               )}
               <form
                 id="booking"
@@ -654,7 +683,10 @@ export default function AgendamentoPage() {
           )}
         </div>
         <aside
+          hidden={step === 0 && !services.length}
           className="summary"
+          id="booking-summary"
+          tabIndex={-1}
           data-dock={step === 0 && selectedServices.length > 0}
           data-expanded={expanded}
         >
@@ -711,6 +743,9 @@ export default function AgendamentoPage() {
           )}
           {step === 2 ? (
             <div key="confirmation">
+              <p className="pendingNote">
+                A marcação fica pendente até receber a confirmação da Roseli.
+              </p>
               <label className="review">
                 <input
                   type="checkbox"

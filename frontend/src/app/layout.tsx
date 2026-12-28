@@ -21,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR">
+    <html lang="pt-PT">
       <head>
         {/* Google tag (gtag.js) */}
         <script

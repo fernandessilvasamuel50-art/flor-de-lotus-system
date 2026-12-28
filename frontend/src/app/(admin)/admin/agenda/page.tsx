@@ -115,6 +115,17 @@ export default function AdminAgendaPage() {
 
       const data = await res.json();
       setAppointments(data);
+      const url = new URL(window.location.href);
+      const target = url.searchParams.get('marcacao');
+      if (target) {
+        const item = data.find((v: Appointment) => v.id === target);
+        if (item) {
+          setSelectedAppointment(item);
+          setDetailOpen(true);
+        } else setErrorMessage('A marcação já não está disponível.');
+        url.searchParams.delete('marcacao');
+        history.replaceState(history.state, '', url);
+      }
     } catch (error) {
       const message =
         error instanceof Error

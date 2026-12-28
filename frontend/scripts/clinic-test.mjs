@@ -106,6 +106,13 @@ async function run() {
   assert.equal(stats.monthRevenue, 12.35);
   assert.equal(stats.average, 6.175);
   assert.equal(stats.missing, 1);
+  assert.equal(stats.dayPriced, 2);
+  assert.equal(stats.weekPriced, 2);
+  for (const finalPrice of [null, 0]) {
+    const sample = report([{ ...base, finalPrice }], '2025-02-03');
+    assert.equal(sample.dayPriced, finalPrice === null ? 0 : 1);
+    assert.equal(sample.average, finalPrice);
+  }
   const day = new Date('2036-02-04');
   day.setUTCDate(
     day.getUTCDate() +

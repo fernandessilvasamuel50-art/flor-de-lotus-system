@@ -93,7 +93,7 @@ export default function AdminLayout({
   if (isLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#F8F5F1]">
-        <p className="text-[#7A624D]">Carregando...</p>
+        <p className="text-[#7A624D]">A carregar…</p>
       </div>
     );
   }

@@ -56,7 +56,7 @@ export async function getServices(): Promise<Service[]> {
     throw new Error('Erro ao buscar serviços.');
   }
 
-  return result;
+  return result.filter((service: Service) => service.active);
 }
 
 export async function createService(
